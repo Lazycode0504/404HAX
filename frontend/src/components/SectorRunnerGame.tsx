@@ -1,7 +1,8 @@
 "use client";
 // src/components/SectorRunnerGame.tsx
 // Vector-inspired 2D parkour silhouette runner in late-1980s amber CRT palette.
-// Preserves exact SectorRunnerProps contract from shared/contracts.ts.
+// Includes procedural fair obstacles, #9dff7a Final Winning Gate (GATE // HOME),
+// and 10-second post-win redirect countdown with [STAY HERE], [PLAY AGAIN], [GO HOME NOW].
 
 import {
   useCallback,
@@ -38,8 +39,12 @@ const SLIDE_H = 20;
 const GRAVITY = 0.72;
 const JUMP_VEL = -12.6;
 const SPEED_INIT = 4.9;
-const SPEED_MAX = 7.4;
-const OBSTACLES_TO_WIN = 14; // 12-15 randomized obstacles (~18-25s)
+const SPEED_MAX = 7.3;
+const OBSTACLES_TO_WIN = 13; // 12-15 randomized obstacles (~18-25s)
+const WIN_COUNTDOWN_SECONDS = 10;
+
+const GATE_W = 54;
+const GATE_H = 92;
 
 type ObstacleKind = "hurdle" | "overhead" | "vault" | "combo_low";
 type RunnerPhase = "idle" | "running" | "dead" | "won";
@@ -54,12 +59,21 @@ interface Obstacle {
   passed: boolean;
 }
 
+interface WinningGate {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  entered: boolean;
+}
+
 interface Particle {
   x: number;
   y: number;
   vx: number;
   vy: number;
   life: number;
+  green?: boolean;
 }
 
 interface SkylineBlock {
@@ -77,7 +91,10 @@ interface EngineState {
   isSliding: boolean;
   jumpHeld: boolean;
   obstacles: Obstacle[];
+  spawnedCount: number;
   nextObstacleId: number;
+  gate: WinningGate | null;
+  portalFlashFrames: number;
   particles: Particle[];
   skyline: SkylineBlock[];
   score: number;
@@ -90,6 +107,7 @@ interface EngineState {
 interface HudSnapshot {
   phase: RunnerPhase;
   score: number;
+  gateActive: boolean;
   countdown: number | null;
 }
 
@@ -134,19 +152,14 @@ function generateSkyline(): SkylineBlock[] {
   return blocks;
 }
 
-/**
- * Computes minimum safe horizontal spacing from current physics so every
- * procedurally randomized obstacle or combo remains 100% dodgeable.
- */
 function computeFairGap(
   speed: number,
   prevKind: ObstacleKind | null,
   nextKind: ObstacleKind
 ): number {
-  const airFrames = (2 * Math.abs(JUMP_VEL)) / GRAVITY; // ~35 frames
+  const airFrames = (2 * Math.abs(JUMP_VEL)) / GRAVITY;
   const jumpSpan = speed * airFrames;
 
-  // Quick combo: low hurdle -> overhead beam or vice versa needs landing + posture transition
   if (prevKind === "combo_low" && nextKind === "overhead") {
     return Math.max(195, jumpSpan * 0.92 + Math.random() * 55);
   }
@@ -166,7 +179,6 @@ function spawnRandomObstacle(
   let kind: ObstacleKind;
 
   if (prevKind === "combo_low") {
-    // Follow combo opener with an overhead beam to test Jump -> Lean Down flow
     kind = "overhead";
   } else if (roll < 0.34) {
     kind = "hurdle";
@@ -179,7 +191,6 @@ function spawnRandomObstacle(
   }
 
   if (kind === "overhead") {
-    // Overhead beam / hanging data gate: leaves 25px clearance under beam for slide (SLIDE_H = 20)
     const clearance = 25;
     const h = 44;
     const w = 48 + Math.floor(Math.random() * 18);
@@ -193,7 +204,6 @@ function spawnRandomObstacle(
     return { id, x, y: GROUND_Y - h, w, h, kind, passed: false };
   }
 
-  // Low hurdle or combo_low
   const h = 23 + Math.floor(Math.random() * 6);
   const w = 18 + Math.floor(Math.random() * 8);
   return { id, x, y: GROUND_Y - h, w, h, kind, passed: false };
@@ -212,7 +222,10 @@ function createInitialEngine(phase: RunnerPhase): EngineState {
     isSliding: false,
     jumpHeld: false,
     obstacles: firstObs,
+    spawnedCount: phase === "running" ? 1 : 0,
     nextObstacleId: 2,
+    gate: null,
+    portalFlashFrames: 0,
     particles: [],
     skyline: generateSkyline(),
     score: 0,
@@ -236,20 +249,27 @@ function rectsOverlap(
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-function emitDust(engine: EngineState, x: number, y: number, count: number) {
+function emitDust(
+  engine: EngineState,
+  x: number,
+  y: number,
+  count: number,
+  green = false
+) {
   for (let i = 0; i < count; i++) {
     engine.particles.push({
-      x: x + Math.random() * 10,
-      y: y - Math.random() * 4,
-      vx: -1.5 - Math.random() * 2.2,
-      vy: -0.6 - Math.random() * 1.8,
+      x: x + Math.random() * 12,
+      y: y - Math.random() * 8,
+      vx: -1.5 - Math.random() * 2.4,
+      vy: -0.6 - Math.random() * 2.1,
       life: 1,
+      green,
     });
   }
 }
 
 /* ============================================================
-   VECTOR-INSPIRED ARTICULATED SILHOUETTE RENDERER
+   VECTOR-INSPIRED ARTICULATED SILHOUETTE & FINAL GATE RENDERER
 ============================================================ */
 function drawSegment(
   ctx: CanvasRenderingContext2D,
@@ -277,46 +297,37 @@ function drawParkourRunner(
   ctx.strokeStyle = color;
 
   if (isSliding && isGrounded) {
-    // Low parkour slide / lean-down silhouette
     const ground = GROUND_Y;
     const hipX = PLAYER_X + 10;
     const hipY = ground - 7;
     const shoulderX = hipX - 8;
     const shoulderY = hipY - 7;
 
-    // Head tucked forward-low
     ctx.beginPath();
     ctx.arc(shoulderX + 2, shoulderY - 5, 4.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Forward-leaning / low crouch torso
     drawSegment(ctx, hipX, hipY, shoulderX, shoulderY, 5.5);
-    // Extended lead leg + tucked trailing leg
     drawSegment(ctx, hipX, hipY, hipX + 14, ground - 4, 4.2);
     drawSegment(ctx, hipX + 14, ground - 4, hipX + 24, ground - 2, 3.6);
     drawSegment(ctx, hipX, hipY, hipX - 6, ground - 2, 4);
-    // Trailing balance arm
     drawSegment(ctx, shoulderX, shoulderY, shoulderX - 9, ground - 4, 3);
     return;
   }
 
   if (!isGrounded) {
-    // Athletic vault / jump silhouette
     const hipX = PLAYER_X + 11;
     const hipY = playerY + 24;
     const tilt = Math.max(-0.25, Math.min(0.35, 0.18 - playerVY * 0.02));
     const shoulderX = hipX + Math.sin(tilt) * 15;
     const shoulderY = hipY - Math.cos(tilt) * 15;
 
-    // Head
     ctx.beginPath();
     ctx.arc(shoulderX + 2, shoulderY - 6, 4.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Torso
     drawSegment(ctx, hipX, hipY, shoulderX, shoulderY, 5.5);
 
-    // Tucked lead knee + trailing jump leg
     const frontKneeX = hipX + 9;
     const frontKneeY = hipY - 2;
     drawSegment(ctx, hipX, hipY, frontKneeX, frontKneeY, 4.2);
@@ -327,13 +338,11 @@ function drawParkourRunner(
     drawSegment(ctx, hipX, hipY, backKneeX, backKneeY, 4.2);
     drawSegment(ctx, backKneeX, backKneeY, backKneeX - 5, backKneeY + 8, 3.6);
 
-    // Arms poised for parkour landing
     drawSegment(ctx, shoulderX, shoulderY, shoulderX + 9, shoulderY + 3, 3);
     drawSegment(ctx, shoulderX, shoulderY, shoulderX - 7, shoulderY + 7, 3);
     return;
   }
 
-  // Dynamic multi-frame sprinting silhouette
   const cycle = distancePx * 0.14;
   const bob = Math.abs(Math.sin(cycle)) * 2.2;
   const hipX = PLAYER_X + 11;
@@ -342,15 +351,12 @@ function drawParkourRunner(
   const shoulderX = hipX + lean;
   const shoulderY = hipY - 15;
 
-  // Head with crisp forward athletic posture
   ctx.beginPath();
   ctx.arc(shoulderX + 2, shoulderY - 6, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Torso
   drawSegment(ctx, hipX, hipY, shoulderX, shoulderY, 5.5);
 
-  // Two-phase articulated legs
   for (let leg = 0; leg < 2; leg++) {
     const phaseAngle = cycle + leg * Math.PI;
     const swing = Math.sin(phaseAngle);
@@ -365,7 +371,6 @@ function drawParkourRunner(
     drawSegment(ctx, kneeX, kneeY, footX, footY, 3.6);
   }
 
-  // Counter-swinging arms
   for (let arm = 0; arm < 2; arm++) {
     const armAngle = cycle + (arm === 0 ? Math.PI : 0);
     const swing = Math.sin(armAngle);
@@ -383,7 +388,6 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obs: Obstacle) {
   const oy = Math.round(obs.y);
 
   if (obs.kind === "overhead") {
-    // Hanging data-beam barrier with vertical support struts
     ctx.fillStyle = C_BEZEL;
     ctx.fillRect(ox + 3, 0, 2, oy);
     ctx.fillRect(ox + obs.w - 5, 0, 2, oy);
@@ -394,7 +398,6 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obs: Obstacle) {
     ctx.lineWidth = 1.5;
     ctx.strokeRect(ox + 0.5, oy + 0.5, obs.w - 1, obs.h - 1);
 
-    // Hazard diagonal / scan stripes along lower edge
     ctx.fillStyle = C_AMBER;
     ctx.fillRect(ox + 3, oy + obs.h - 7, obs.w - 6, 3);
     ctx.font = "bold 9px monospace";
@@ -403,7 +406,6 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obs: Obstacle) {
   }
 
   if (obs.kind === "vault") {
-    // Tall double-width vault block
     ctx.fillStyle = C_BG;
     ctx.fillRect(ox, oy, obs.w, obs.h);
     ctx.strokeStyle = C_AMBER;
@@ -418,7 +420,6 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obs: Obstacle) {
     return;
   }
 
-  // Low hurdle / ground barrier
   ctx.fillStyle = C_AMBER;
   ctx.fillRect(ox, oy, obs.w, obs.h);
   ctx.fillStyle = C_BG;
@@ -427,11 +428,55 @@ function drawObstacle(ctx: CanvasRenderingContext2D, obs: Obstacle) {
   ctx.fillRect(ox + 5, oy + 6, obs.w - 10, 3);
 }
 
+function drawWinningGate(
+  ctx: CanvasRenderingContext2D,
+  gate: WinningGate,
+  distancePx: number
+) {
+  const gx = Math.round(gate.x);
+  const gy = Math.round(gate.y);
+
+  // Outer glowing #9dff7a portal aura
+  ctx.save();
+  ctx.shadowColor = C_GREEN;
+  ctx.shadowBlur = 14;
+
+  // Portal interior energy field with pulsing scan beams
+  ctx.fillStyle = "rgba(157, 255, 122, 0.14)";
+  ctx.fillRect(gx + 5, gy + 16, gate.w - 10, gate.h - 16);
+
+  const pulseOffset = Math.floor(distancePx * 0.25) % 8;
+  ctx.fillStyle = "rgba(157, 255, 122, 0.38)";
+  for (let bx = gx + 8 + pulseOffset; bx < gx + gate.w - 8; bx += 10) {
+    ctx.fillRect(bx, gy + 18, 2, gate.h - 20);
+  }
+
+  // Archway pillars & header lintel
+  ctx.strokeStyle = C_GREEN;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(gx + 1, gy + 14, gate.w - 2, gate.h - 14);
+
+  // Top label box: GATE // HOME
+  ctx.fillStyle = C_GREEN;
+  ctx.fillRect(gx - 10, gy - 2, gate.w + 20, 15);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = C_BG;
+  ctx.font = "bold 9px monospace";
+  ctx.fillText("GATE // HOME", gx - 4, gy + 9);
+  ctx.restore();
+}
+
 function renderScene(ctx: CanvasRenderingContext2D, engine: EngineState) {
   ctx.fillStyle = C_BG;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  // Subtle glitch flash on collision
+  // Portal flash effect upon entering Final Winning Gate
+  if (engine.portalFlashFrames > 0) {
+    const flashAlpha = (engine.portalFlashFrames / 14) * 0.28;
+    ctx.fillStyle = `rgba(157, 255, 122, ${flashAlpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  }
+
   if (engine.glitchFrames > 0) {
     ctx.fillStyle = C_BEZEL;
     ctx.fillRect(0, (engine.glitchFrames * 29) % (CANVAS_H - 12), CANVAS_W, 5);
@@ -456,7 +501,7 @@ function renderScene(ctx: CanvasRenderingContext2D, engine: EngineState) {
   }
 
   // Rooftop data-track horizon
-  ctx.strokeStyle = C_AMBER;
+  ctx.strokeStyle = engine.phase === "won" ? C_GREEN : C_AMBER;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, GROUND_Y + 0.5);
@@ -471,15 +516,20 @@ function renderScene(ctx: CanvasRenderingContext2D, engine: EngineState) {
     ctx.fillRect(x, GROUND_Y + 5, 12, 2);
   }
 
-  // Kinetic dust particles
-  ctx.fillStyle = C_AMBER;
-  for (const p of engine.particles) {
-    ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
-  }
-
   // Obstacles
   for (const obs of engine.obstacles) {
     drawObstacle(ctx, obs);
+  }
+
+  // Final Winning Gate
+  if (engine.gate) {
+    drawWinningGate(ctx, engine.gate, engine.distancePx);
+  }
+
+  // Kinetic dust & portal sparks
+  for (const p of engine.particles) {
+    ctx.fillStyle = p.green ? C_GREEN : C_AMBER;
+    ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2);
   }
 
   // Articulated silhouette runner
@@ -492,7 +542,8 @@ export default function SectorRunnerGame({
   playSfx,
   t,
   paused = false,
-}: SectorRunnerProps & { paused?: boolean }) {
+  onSlide,
+}: SectorRunnerProps & { paused?: boolean; onSlide?: () => void }) {
   const prefersReduced = useSyncExternalStore(
     subscribeReducedMotion,
     getReducedMotionSnapshot,
@@ -507,30 +558,40 @@ export default function SectorRunnerGame({
   const onWinRef = useRef(onWin);
   const onExitRef = useRef(onExit);
   const playSfxRef = useRef(playSfx);
+  const onSlideRef = useRef(onSlide);
 
   useEffect(() => {
     onWinRef.current = onWin;
     onExitRef.current = onExit;
     playSfxRef.current = playSfx;
-  }, [onWin, onExit, playSfx]);
+    onSlideRef.current = onSlide;
+  }, [onExit, onSlide, onWin, playSfx]);
 
   const [hud, setHud] = useState<HudSnapshot>({
     phase: "idle",
     score: 0,
+    gateActive: false,
     countdown: null,
   });
 
   const syncHud = useCallback(() => {
     const e = engineRef.current;
+    const gateActive = e.gate !== null;
     setHud((prev) => {
       if (
         prev.phase === e.phase &&
         prev.score === e.score &&
+        prev.gateActive === gateActive &&
         prev.countdown === e.countdown
       ) {
         return prev;
       }
-      return { phase: e.phase, score: e.score, countdown: e.countdown };
+      return {
+        phase: e.phase,
+        score: e.score,
+        gateActive,
+        countdown: e.countdown,
+      };
     });
   }, []);
 
@@ -541,7 +602,7 @@ export default function SectorRunnerGame({
     }
   }, []);
 
-  // Countdown redirect timer once 100% restored
+  // 10-second post-win redirect countdown timer
   useEffect(() => {
     if (hud.phase !== "won" || hud.countdown === null) return;
     if (hud.countdown === 0) {
@@ -584,43 +645,61 @@ export default function SectorRunnerGame({
   const releaseJump = useCallback(() => {
     const e = engineRef.current;
     e.jumpHeld = false;
-    // Variable jump height: release early for snappy short hop
     if (!e.isGrounded && e.playerVY < -4.2) {
       e.playerVY *= 0.58;
     }
   }, []);
 
-  const setSlide = useCallback((sliding: boolean) => {
-    const e = engineRef.current;
-    if (e.phase === "idle" && sliding) {
-      startOrRetry();
-      return;
-    }
-    if (e.phase !== "running") return;
+  const setSlide = useCallback(
+    (sliding: boolean) => {
+      const e = engineRef.current;
+      if (e.phase === "idle" && sliding) {
+        startOrRetry();
+        return;
+      }
+      if (e.phase !== "running") return;
 
-    e.isSliding = sliding;
-    if (sliding && e.isGrounded) {
-      emitDust(e, PLAYER_X + 12, GROUND_Y, 2);
-    }
-  }, [startOrRetry]);
+      const wasSliding = e.isSliding;
+      e.isSliding = sliding;
+      if (sliding && !wasSliding) {
+        onSlideRef.current?.();
+        if (e.isGrounded) {
+          emitDust(e, PLAYER_X + 12, GROUND_Y, 3);
+        }
+      }
+    },
+    [startOrRetry]
+  );
 
   const handleAutoRepair = useCallback(() => {
     const e = engineRef.current;
     e.phase = "won";
     e.score = OBSTACLES_TO_WIN;
-    e.countdown = 3;
+    e.gate = {
+      x: PLAYER_X - 8,
+      y: GROUND_Y - GATE_H,
+      w: GATE_W,
+      h: GATE_H,
+      entered: true,
+    };
+    e.portalFlashFrames = 14;
+    e.countdown = WIN_COUNTDOWN_SECONDS;
     playSfxRef.current("win");
     syncHud();
     drawNow();
   }, [drawNow, syncHud]);
 
-  const handleStay = useCallback(() => {
+  const handleStayHere = useCallback(() => {
     engineRef.current.countdown = null;
     syncHud();
     onExitRef.current();
   }, [syncHud]);
 
-  // Strict controls: W / ArrowUp -> Jump, S / ArrowDown -> Lean Down / Slide
+  const handleGoHomeNow = useCallback(() => {
+    onWinRef.current();
+  }, []);
+
+  // Strict keyboard controls + automatic input-focus isolation for Guestbook
   useEffect(() => {
     if (paused) return;
 
@@ -650,6 +729,8 @@ export default function SectorRunnerGame({
     };
 
     const onKeyUp = (event: KeyboardEvent) => {
+      if (isTextField(event.target)) return;
+
       if (event.key === "w" || event.key === "W" || event.key === "ArrowUp") {
         releaseJump();
       } else if (event.key === "s" || event.key === "S" || event.key === "ArrowDown") {
@@ -683,12 +764,13 @@ export default function SectorRunnerGame({
         if (e.glitchFrames > 0) {
           e.glitchFrames = Math.max(0, e.glitchFrames - 1);
         }
+        if (e.portalFlashFrames > 0) {
+          e.portalFlashFrames = Math.max(0, e.portalFlashFrames - 1);
+        }
 
         if (e.phase === "idle") {
-          // Kinetic idle sprint preview along skyline
           e.distancePx += SPEED_INIT * 0.85 * dt;
         } else if (e.phase === "running") {
-          // Vertical physics (faster drop if player holds S / ArrowDown mid-air)
           const activeGravity = e.isSliding && !e.isGrounded ? GRAVITY * 1.85 : GRAVITY;
           e.playerVY += activeGravity * dt;
           e.playerY += e.playerVY * dt;
@@ -719,34 +801,61 @@ export default function SectorRunnerGame({
 
           e.obstacles = e.obstacles.filter((obs) => obs.x + obs.w >= -40);
 
-          // Procedural randomized spawner with dynamic fairness gap
-          const lastObs = e.obstacles[e.obstacles.length - 1];
-          if (!lastObs) {
-            const first = spawnRandomObstacle(e.nextObstacleId, CANVAS_W + 40, null);
-            e.obstacles.push(first);
-            e.nextObstacleId += 1;
-          } else {
-            const candidate = spawnRandomObstacle(
-              e.nextObstacleId,
-              CANVAS_W + 40,
-              lastObs.kind
-            );
-            const neededGap = computeFairGap(e.speed, lastObs.kind, candidate.kind);
-            if (lastObs.x + lastObs.w <= CANVAS_W - neededGap) {
-              e.obstacles.push(candidate);
+          // Procedural spawning stops once OBSTACLES_TO_WIN obstacles have spawned
+          if (e.spawnedCount < OBSTACLES_TO_WIN) {
+            const lastObs = e.obstacles[e.obstacles.length - 1];
+            if (!lastObs) {
+              const first = spawnRandomObstacle(e.nextObstacleId, CANVAS_W + 40, null);
+              e.obstacles.push(first);
+              e.spawnedCount += 1;
               e.nextObstacleId += 1;
+            } else {
+              const candidate = spawnRandomObstacle(
+                e.nextObstacleId,
+                CANVAS_W + 40,
+                lastObs.kind
+              );
+              const neededGap = computeFairGap(e.speed, lastObs.kind, candidate.kind);
+              if (lastObs.x + lastObs.w <= CANVAS_W - neededGap) {
+                e.obstacles.push(candidate);
+                e.spawnedCount += 1;
+                e.nextObstacleId += 1;
+              }
+            }
+          } else if (e.score >= OBSTACLES_TO_WIN && !e.gate) {
+            // Final obstacle cleared -> spawn glowing #9dff7a GATE // HOME portal
+            e.gate = {
+              x: CANVAS_W + 50,
+              y: GROUND_Y - GATE_H,
+              w: GATE_W,
+              h: GATE_H,
+              entered: false,
+            };
+          }
+
+          // Scroll Final Winning Gate into runner's path
+          if (e.gate) {
+            e.gate.x -= moveX;
+            if (Math.random() < 0.45) {
+              emitDust(
+                e,
+                e.gate.x + Math.random() * e.gate.w,
+                GROUND_Y - Math.random() * 55,
+                1,
+                true
+              );
             }
           }
 
-          // Update particles
+          // Update dust & gate sparks
           for (const p of e.particles) {
             p.x += p.vx * dt;
             p.y += p.vy * dt;
-            p.life -= 0.06 * dt;
+            p.life -= 0.055 * dt;
           }
           e.particles = e.particles.filter((p) => p.life > 0);
 
-          // Forgiving parkour silhouette hitbox
+          // Check obstacle collision
           const boxW = e.isSliding && e.isGrounded ? SLIDE_W : STAND_W;
           const boxH = e.isSliding && e.isGrounded ? SLIDE_H : STAND_H;
           const boxY = e.isGrounded ? GROUND_Y - boxH : e.playerY;
@@ -769,15 +878,30 @@ export default function SectorRunnerGame({
             e.glitchFrames = 8;
             playSfxRef.current("hit");
             syncHud();
-          } else if (e.score >= OBSTACLES_TO_WIN) {
+          } else if (
+            e.gate &&
+            !e.gate.entered &&
+            e.gate.x <= PLAYER_X + STAND_W - 4
+          ) {
+            // Runner physically entered GATE // HOME -> official victory + 10s countdown!
+            e.gate.entered = true;
             e.phase = "won";
-            e.score = OBSTACLES_TO_WIN;
-            e.countdown = 3;
+            e.portalFlashFrames = 14;
+            e.countdown = WIN_COUNTDOWN_SECONDS;
+            emitDust(e, PLAYER_X + 12, GROUND_Y - 18, 12, true);
             playSfxRef.current("win");
             syncHud();
           } else {
             syncHud();
           }
+        } else if (e.phase === "won") {
+          // Keep gate sparks softly fading out during post-win celebration
+          for (const p of e.particles) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= 0.04 * dt;
+          }
+          e.particles = e.particles.filter((p) => p.life > 0);
         }
       }
 
@@ -795,7 +919,12 @@ export default function SectorRunnerGame({
     };
   }, [drawNow, paused, prefersReduced, syncHud]);
 
-  const pct = Math.min(Math.round((hud.score / OBSTACLES_TO_WIN) * 100), 100);
+  // Display up to 95% when clearing obstacles, 100% upon entering GATE // HOME
+  const obstaclePct = Math.min(
+    Math.round((hud.score / OBSTACLES_TO_WIN) * 95),
+    95
+  );
+  const pct = hud.phase === "won" ? 100 : obstaclePct;
   const filledBlocks = Math.round(pct / 10);
   const emptyBlocks = 10 - filledBlocks;
   const barText = `[${"█".repeat(filledBlocks)}${"-".repeat(emptyBlocks)}] ${pct}%`;
@@ -815,9 +944,18 @@ export default function SectorRunnerGame({
           fontWeight: 700,
           marginBottom: "0.5rem",
           overflowWrap: "anywhere",
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          gap: "0.5rem",
         }}
       >
-        {t("runner.recovery_prefix")} {barText}
+        <span>
+          {t("runner.recovery_prefix")} {barText}
+        </span>
+        {hud.gateActive && hud.phase === "running" && (
+          <span style={{ color: C_GREEN }}>{t("runner.gate_inbound")}</span>
+        )}
       </div>
 
       {/* Playable 1-Bit Amber Parkour Canvas */}
@@ -851,7 +989,7 @@ export default function SectorRunnerGame({
         />
       </div>
 
-      {/* Status / Collision / Win Overlay Strip */}
+      {/* Status / Collision / 10-Second Win Overlay */}
       {hud.phase === "idle" && (
         <div
           style={{
@@ -896,7 +1034,7 @@ export default function SectorRunnerGame({
         </div>
       )}
 
-      {hud.phase === "won" && hud.countdown !== null && hud.countdown > 0 && (
+      {hud.phase === "won" && (
         <div
           role="status"
           aria-live="polite"
@@ -904,49 +1042,47 @@ export default function SectorRunnerGame({
             marginTop: "0.55rem",
             border: `1px solid ${C_GREEN}`,
             borderRadius: 0,
-            padding: "0.5rem 0.65rem",
+            padding: "0.6rem 0.75rem",
             display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
+            flexDirection: "column",
             gap: "0.5rem",
           }}
         >
-          <span style={{ color: C_GREEN, fontSize: "0.85rem", fontWeight: 700 }}>
-            {t("runner.win_prefix")} {hud.countdown}...
-          </span>
+          <div style={{ color: C_GREEN, fontSize: "0.88rem", fontWeight: 700 }}>
+            {t("runner.win_banner")}
+          </div>
+
+          <div style={{ color: C_GREEN, fontSize: "0.84rem", fontWeight: 700 }}>
+            {hud.countdown !== null && hud.countdown > 0
+              ? `${t("runner.win_prefix")} ${hud.countdown}s...`
+              : t("runner.restored_stay")}
+          </div>
+
           <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-            <button type="button" onClick={startOrRetry} style={GREEN_BTN_STYLE}>
+            {hud.countdown !== null && (
+              <button
+                type="button"
+                onClick={handleStayHere}
+                style={GREEN_BTN_STYLE}
+              >
+                {t("runner.stay")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={startOrRetry}
+              style={GREEN_BTN_STYLE}
+            >
               {t("runner.play_again")}
             </button>
-            <button type="button" onClick={handleStay} style={GREEN_BTN_STYLE}>
-              {t("runner.stay")}
+            <button
+              type="button"
+              onClick={handleGoHomeNow}
+              style={GREEN_BTN_STYLE}
+            >
+              {t("runner.go_home_now")}
             </button>
           </div>
-        </div>
-      )}
-
-      {hud.phase === "won" && hud.countdown === null && (
-        <div
-          role="status"
-          style={{
-            marginTop: "0.55rem",
-            border: `1px solid ${C_GREEN}`,
-            borderRadius: 0,
-            padding: "0.45rem 0.65rem",
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-          }}
-        >
-          <span style={{ color: C_GREEN, fontSize: "0.85rem", fontWeight: 700 }}>
-            {t("runner.restored_stay")}
-          </span>
-          <button type="button" onClick={startOrRetry} style={GREEN_BTN_STYLE}>
-            {t("runner.play_again")}
-          </button>
         </div>
       )}
 
@@ -964,7 +1100,7 @@ export default function SectorRunnerGame({
         </div>
       )}
 
-      {/* Touch-Friendly Mobile / Thumb Controls (Holdable Lean Down) */}
+      {/* Touch-Friendly Mobile / Thumb Controls */}
       <div
         style={{
           marginTop: "0.65rem",

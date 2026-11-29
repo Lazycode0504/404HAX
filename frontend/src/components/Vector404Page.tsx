@@ -12,6 +12,7 @@ export default function Vector404Page() {
     audioEnabled,
     toggleAudio,
     playJump,
+    playSlide,
     playHit,
     playWin,
     playClick,
@@ -82,6 +83,7 @@ export default function Vector404Page() {
                 onWin={handleWin}
                 onExit={handleStay}
                 playSfx={handleGameSfx}
+                onSlide={playSlide}
                 t={translateM2}
               />
 
