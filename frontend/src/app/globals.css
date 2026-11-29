@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/* ============================================================
+   FILE 04-C: OLD COMPUTER — CRT Design System Tokens
+   Palette: #1a1a16 | #ffcf7b | #666258 | #9dff7a
+   ============================================================ */
+
+:root {
+  --crt-bg:      #1a1a16;
+  --crt-amber:   #ffcf7b;
+  --crt-bezel:   #666258;
+  --crt-green:   #9dff7a;
+  --font-mono:   'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+@theme inline {
+  --color-background: var(--crt-bg);
+  --color-foreground: var(--crt-amber);
+  --font-mono: var(--font-mono);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  background: var(--crt-bg);
+  color: var(--crt-amber);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  /* Prevent horizontal overflow at 360px */
+  overflow-x: hidden;
+}
+
+/* Tabular numbers everywhere */
+* {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus outline: always visible, high-contrast */
+:focus-visible {
+  outline: 2px solid var(--crt-green);
+  outline-offset: 2px;
+}
+
+/* Remove default button/input styling */
+button, input, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+/* CRT scanline flicker — disabled under prefers-reduced-motion */
+@media (prefers-reduced-motion: no-preference) {
+  .crt-flicker {
+    animation: flicker 0.08s infinite alternate;
+  }
+}
+
+@keyframes flicker {
+  0%   { opacity: 1; }
+  100% { opacity: 0.97; }
+}
+
+/* Blinking cursor */
+@media (prefers-reduced-motion: no-preference) {
+  .blink {
+    animation: blink-anim 1s step-end infinite;
+  }
+}
+.blink-static {
+  /* visible but no animation for reduced-motion */
+  opacity: 1;
+}
+@keyframes blink-anim {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* Utility: amber text, green text, bezel text */
+.text-amber  { color: var(--crt-amber); }
+.text-green  { color: var(--crt-green); }
+.text-bezel  { color: var(--crt-bezel); }
+.bg-crt      { background: var(--crt-bg); }
+
+/* Border tokens */
+.border-amber { border-color: var(--crt-amber); }
+.border-green { border-color: var(--crt-green); }
+.border-bezel { border-color: var(--crt-bezel); }
+
+/* Word-wrap for long paths */
+.break-path {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}

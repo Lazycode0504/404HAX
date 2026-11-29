@@ -9,18 +9,18 @@
 - [x] Initialize folder skeleton (`docs/`, `frontend/`, `backend/`, `shared/`).
 - [x] Author core `.md` specs (`PROJECT.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `TASKS.md`).
 - [x] Initialize `README.md`, `AGENTS.md`, and `changelog.md`.
-- [ ] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
+- [x] **Decision Gate:** Confirmed **Option A — Next.js App Router** (auto-delivers real HTTP 404 via `app/not-found.tsx`).
 
 ---
 
 ## Milestone 1: Hours 0–3 — Setup & HTTP 404 Gate
-- [ ] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
-- [ ] Lock `shared/` TypeScript interfaces from [API_CONTRACT.md](./API_CONTRACT.md).
-- [ ] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
-- [ ] Deploy early preview and run `curl -I` Gate 1 & Gate 2 checks:
-  - [ ] `/nope` returns HTTP `404`
-  - [ ] `/a/b/c` returns HTTP `404`
-  - [ ] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200`
+- [x] Scaffold Next.js App Router inside `frontend/`.
+- [x] Lock `shared/` TypeScript interfaces (`routes.ts`, `contracts.ts`).
+- [x] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` returning HTTP `200`.
+- [x] Build `app/not-found.tsx` → `InsertDisk404` (Gate 1 — real HTTP 404 auto-delivered by Next.js).
+- [x] TypeScript check: zero errors (`npx tsc --noEmit`).
+- [x] Next.js production build: zero errors (`npx next build`, exit code 0).
+- [ ] Deploy to Vercel and run `curl -I` Gate 1 & Gate 2 live checks.
 
 ---
 
@@ -36,9 +36,9 @@
 - [ ] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
 
 ### Member 2 — `REPAIR.EXE` Minigame, Guestbook & Secret Sector
-- [ ] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
-- [ ] Build `<GuestbookPanel />` (`GUESTBOOK.LOG` — Side Quest 1): starter seed entries + `120`-char sanitized note submission persisted in `localStorage`.
-- [ ] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge.
+- [x] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
+- [x] Build `<GuestbookPanel />` (`GUESTBOOK.LOG` — Side Quest 1): starter seed entries + `120`-char sanitized note submission persisted in `localStorage`.
+- [x] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge.
 
 ### Member 3 — Fuzzy Recovery, Web Audio, Offline SW & i18n
 - [ ] Build `useFuzzyRoute(currentPath)` (Side Quest 2): Levenshtein matcher against `VALID_ROUTES` powering `NEAREST VALID INODE: <path> — PRESS [Y] OR CLICK TO MOUNT`.
