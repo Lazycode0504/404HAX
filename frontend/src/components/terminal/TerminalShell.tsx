@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { TopStatusBar } from './TopStatusBar';
+import { useLedClicks } from './useLedClicks';
 import styles from './TerminalShell.module.css';
 
 interface TerminalShellProps {
@@ -18,24 +19,16 @@ export function TerminalShell({
   commandSlot,
   children,
 }: TerminalShellProps) {
-  const [ledCount, setLedCount] = useState(0);
-
-  const handleLedClick = useCallback(() => {
-    setLedCount((n) => {
-      const next = n + 1;
-      // 5 clicks reveal and open hidden SECTOR_00.SYS
-      if (next >= 5) {
-        onRevealSecret?.();
-        return 0;
-      }
-      return next;
-    });
+  const handleUnlock = useCallback(() => {
+    onRevealSecret?.();
   }, [onRevealSecret]);
+
+  const { ledActive, handleLedClick } = useLedClicks(handleUnlock);
 
   return (
     <div className={styles.bezel} role="main" aria-label="Disk recovery terminal">
       {/* ── Top hardware status bar ── */}
-      <TopStatusBar ledActive={ledCount > 0} onLedClick={handleLedClick} />
+      <TopStatusBar ledActive={ledActive} onLedClick={handleLedClick} />
 
       {/* ── HOME / ESCAPE — always above the fold, never scrolls away ── */}
       <div className={styles.escapeBand}>

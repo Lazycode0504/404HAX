@@ -9,8 +9,7 @@ import {
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { parseCommand } from '@/lib/commandParser';
-import { useAudio } from '@/hooks/useAudio';
-import { useI18n } from '@/hooks/useI18n';
+import { useAudio, useI18n } from './integrations';
 import { useTerminalState } from './TerminalStateContext';
 import styles from './CommandLine.module.css';
 

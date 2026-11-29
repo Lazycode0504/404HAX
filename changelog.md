@@ -205,3 +205,24 @@
   - `npm.cmd run build` inside `frontend/`: compiled in `2.2s`, TypeScript passed (`953ms`), exit code `0`.
 - **Open Decisions / Next Steps:**
   - Phase 6: Build full `RECOVERY_LOG.TXT` inline viewer.
+
+---
+
+## [2026-11-29 23:07 IST] — Phase 6: RecoveryLog, useLedClicks, integrations.tsx Seam, InsertDisk404 & INTEGRATION.md
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Completed Member 1's terminal shell with `RecoveryLog.tsx`, `useLedClicks` 5-click secret hook, single `integrations.tsx` swap seam for Members 2 & 3, top-level `<InsertDisk404 />` composition rendered by `not-found.tsx`, and `docs/INTEGRATION.md` contract guide. Re-verified production build and HTTP `404` status codes.
+- **Changes Made:**
+  - Created `frontend/src/components/terminal/RecoveryLog.tsx` & `RecoveryLog.module.css` — 8-line crash dump with `usePathname()`, `"SECTOR NOT FOUND"`, `"LAST KNOWN GOOD: /"`, `[ HOME / ESCAPE ]` link, and `Close [ESC]` button.
+  - Created `frontend/src/components/terminal/useLedClicks.ts` (`// Member 2 can replace this counter logic.`) and wired it into `TerminalShell.tsx`.
+  - Created `frontend/src/components/terminal/integrations.tsx` as the single import/re-export seam for Member 2 stubs and Member 3 hook stubs; updated `TopStatusBar.tsx`, `BootSequence.tsx`, and `CommandLine.tsx` to import only from `./integrations`.
+  - Created `frontend/src/components/terminal/InsertDisk404.tsx` composing `TerminalShell`, `BootSequence`, `DirectoryTree`, `RecoveryLog`, `CommandLine`, and `ModalOverlay`; updated `frontend/src/app/not-found.tsx` to render only `<InsertDisk404 />` and removed superseded `NotFoundTerminal.tsx`.
+  - Created `docs/INTEGRATION.md` documenting stub props, hook return types, and `VALID_ROUTES` shape.
+- **Verification / Checks Run:**
+  - `npm.cmd test` inside `frontend/`: `11 passed (11)` in `src/lib/commandParser.test.ts`.
+  - `npm.cmd run build` inside `frontend/`: compiled in `2.2s`, TypeScript passed (`911ms`), exit code `0`.
+  - `next start -p 3000` + `curl.exe -sS -I`:
+    - `/nope` -> `HTTP/1.1 404 Not Found`
+    - `/a/b/c` -> `HTTP/1.1 404 Not Found`
+    - `/` -> `HTTP/1.1 200 OK`
+- **Open Decisions / Next Steps:**
+  - Milestone 2 Member 1 tasks are complete; ready for Milestone 3 integration when Members 2 & 3 merge.

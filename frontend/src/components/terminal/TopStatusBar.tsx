@@ -1,8 +1,11 @@
 'use client';
 
-import { useAudio } from '@/hooks/useAudio';
-import { useI18n, type LangCode } from '@/hooks/useI18n';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import {
+  useAudio,
+  useI18n,
+  useOnlineStatus,
+  type LangCode,
+} from './integrations';
 import styles from './TopStatusBar.module.css';
 
 interface TopStatusBarProps {

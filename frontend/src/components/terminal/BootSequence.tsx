@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { useFuzzyMatch } from '@/hooks/useFuzzyMatch';
+import { useFuzzyMatch } from './integrations';
 import styles from './BootSequence.module.css';
 
 interface BootSequenceProps {

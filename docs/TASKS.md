@@ -31,7 +31,7 @@
 - [x] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
 - [x] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
 - [x] Build clickable & keyboard-navigable `DIR A:\` directory tree.
-- [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.
+- [x] Build `RECOVERY_LOG.TXT` in-theme viewer.
 - [x] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
 - [x] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
 
