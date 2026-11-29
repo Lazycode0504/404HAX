@@ -288,3 +288,17 @@
   - `git status` & `git branch` verified active branch `feature/m2-vector-runner-404`, `public/` and `server.js` completely untouched, and `main` untouched with zero pushes.
 - **Open Decisions / Next Steps:**
   - All Phases 0–4 on `feature/m2-vector-runner-404` are complete and verified. Ready to preview or merge/push when explicitly instructed.
+
+---
+
+## [2026-11-30 03:01 IST] — Phase 0 (Layered Vector 404 + Chiptune + Side-by-Side Guestbook): Workspace Audit & File Plan
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Audited workspace (`public/`, `server.js`, `frontend/package.json`, `frontend/src/`), verified active branch (`feature/m2-vector-runner-404`, not `main`), confirmed all 9 files in `public/` are untouched, and planned exact file additions/updates across Phases 1–5.
+- **Changes Made:**
+  - Updated `changelog.md` with Phase 0 audit and 5-phase implementation plan.
+- **Verification / Checks Run:**
+  - `git branch` confirmed active branch `feature/m2-vector-runner-404`.
+  - `git status` confirmed `public/` and `server.js` are untouched.
+  - Inspected `frontend/package.json` (`next@^16.4.6`, `react@^19.3.1`, `typescript@^7.0.2`, `vitest@^5.1.2`) and `frontend/src/` layout.
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 0 before starting **Phase 1: `BrokenMonitorBackdrop.tsx` & Side-by-Side Split Layout (`Vector404Page.tsx`)**.
