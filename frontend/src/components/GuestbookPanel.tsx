@@ -186,6 +186,7 @@ export default function GuestbookPanel({
   const [cooldown, setCooldown] = useState(0);
 
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const logContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -193,13 +194,37 @@ export default function GuestbookPanel({
   }, []);
 
   useEffect(() => {
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         playClick();
         onClose();
+        return;
+      }
+
+      if (event.key === "Tab" && dialogRef.current) {
+        const nodes = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)
+        );
+        if (nodes.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
+
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, playClick]);
@@ -260,7 +285,7 @@ export default function GuestbookPanel({
       aria-labelledby="guestbook-dialog-title"
       style={OVERLAY_STYLE}
     >
-      <div style={PANEL_STYLE}>
+      <div ref={dialogRef} style={PANEL_STYLE}>
         {/* Header */}
         <div style={HEADER_STYLE}>
           <h2

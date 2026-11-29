@@ -248,3 +248,20 @@
   - `next start -p 3100` + `curl.exe` → `/` returned `200`, `/missing-sector` returned `404` with `<canvas`, `RECOVERY:`, and `[W / ↑] JUMP`.
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 2 before proceeding to **Phase 3: Build & Connect `GuestbookPanel.tsx` + Final Polish**.
+
+---
+
+## [2026-11-30 02:32 IST] — Phase 3 (Member 2 — Vector Runner 404): `GuestbookPanel.tsx` Integration & Accessibility Polish
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Connected `frontend/src/components/GuestbookPanel.tsx` to `[GUESTBOOK.LOG]` in `frontend/src/components/Vector404Page.tsx`, added clean string dictionary extraction (`frontend/src/lib/m2Strings.ts`), focus trapping, focus restoration, and game-pause isolation while keeping `public/` and `server.js` untouched.
+- **Changes Made:**
+  - Created `frontend/src/lib/m2Strings.ts` — extracted all Member 2 English strings (`M2_EN_STRINGS`, `translateM2`) so Member 3 i18n/audio hooks can plug in without modifying components.
+  - Updated `frontend/src/components/GuestbookPanel.tsx` — added `Tab`/`Shift+Tab` focus trap inside `dialogRef`, keeping `Escape` close, `localStorage` persistence (`insert_disk_404_guestbook`), 4 seeded entries, 12-char alphanumeric callsign (`ANON` default), 120-char plain-text validation, and 5-second cooldown.
+  - Updated `frontend/src/components/Vector404Page.tsx` — replaced Phase 1–2 drawer placeholder with `<GuestbookPanel />`, removed duplicate `Escape` window listener, restored focus to `[GUESTBOOK.LOG]` button on close, and verified `<SectorRunnerGame paused={guestbookOpen} />` pauses both gameplay loop and `W`/`S`/`Arrow` shortcuts while typing in the Guestbook.
+  - Updated `changelog.md` with this Phase 3 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`) → exit code `0`.
+  - `npm test` (`frontend/`) → `11 passed (11)` (`src/lib/commandParser.test.ts`).
+  - `npm run build` (`frontend/`) → exit code `0`, routes `/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/status`, `/style.css`.
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 3 before proceeding to **Phase 4: Full QA & Branch Check** (end-to-end journey test across `public/`, broken link -> Vector runner -> redirect home -> `GUESTBOOK.LOG` + final `git status` / `git branch` verification).
