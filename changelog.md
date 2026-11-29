@@ -151,3 +151,23 @@
 - **Open Decisions / Next Steps:**
   - Build `DirectoryTree`, `RecoveryLog`, and full `CommandPrompt` handler inside terminal shell.
   - Visually test 360px and 1440px viewports for horizontal overflow.
+
+---
+
+## [2026-11-29 22:47 IST] — BootSequence Diagnostic Animation & Fuzzy Slot Wiring
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented the `0.8s` CRT boot/read-error diagnostic sequence showing the exact broken URL via `usePathname()`, `prefers-reduced-motion` support (`useReducedMotion`), `role="status"` / `aria-live="polite"`, server-rendered diagnostic lines, `onDone` directory reveal callback, and `data-slot="fuzzy-suggestion"` powered by `useFuzzyMatch(pathname)`.
+- **Changes Made:**
+  - Created `frontend/src/hooks/useReducedMotion.ts` (SSR-safe `window.matchMedia('(prefers-reduced-motion: reduce)')` hook) and exported it from `frontend/src/hooks/index.ts`.
+  - Updated `frontend/src/components/terminal/BootSequence.tsx` and `BootSequence.module.css` — server-renders `MOUNTING A:\... OK`, `SEEKING: <pathname>`, and bold `ERR 404: BAD SECTOR / INODE MISSING` with `overflow-wrap: anywhere`, sequential `~0.8s` reveal (`260ms` step delays + `800ms` `onDone` callback), instant render under reduced motion, and `<div data-slot="fuzzy-suggestion" />` calling `useFuzzyMatch(pathname)`.
+  - Created `frontend/src/components/terminal/NotFoundTerminal.tsx` to coordinate `TerminalShell`, `BootSequence`, and post-boot `data-slot="directory-area"` reveal.
+  - Updated `frontend/src/app/not-found.tsx` to render `<NotFoundTerminal />`.
+- **Verification / Checks Run:**
+  - `npm.cmd run build` inside `frontend/`: compiled in `2.3s`, TypeScript passed (`822ms`), generated `/`, `/_not-found`, `/about`, `/archive`, `/status`.
+  - `next start -p 3000` + `curl.exe` body/status verification:
+    - `/deep/lost/directory` -> `404`, HTML includes `SEEKING:`, `/deep/lost/directory`, `ERR 404: BAD SECTOR / INODE MISSING`, `data-slot="fuzzy-suggestion"`, `HOME / ESCAPE`.
+    - `/missing-sector` -> `404`, HTML includes all expected boot/error elements.
+    - `/archve` -> `404`, HTML includes all expected boot/error elements.
+    - `/` -> `200`.
+- **Open Decisions / Next Steps:**
+  - Build Phase 4 `DirectoryTree` (`DIR A:\`), `RECOVERY_LOG.TXT` viewer, and interactive `CommandPrompt` inside `NotFoundTerminal`.

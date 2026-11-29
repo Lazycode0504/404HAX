@@ -29,7 +29,7 @@
 ### Member 1 — Routing Shell & Core CRT Recovery Terminal
 - [x] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
 - [x] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
-- [ ] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
+- [x] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
 - [ ] Build clickable & keyboard-navigable `DIR A:\` directory tree.
 - [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.
 - [ ] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
