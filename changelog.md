@@ -265,3 +265,26 @@
   - `npm run build` (`frontend/`) → exit code `0`, routes `/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/status`, `/style.css`.
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 3 before proceeding to **Phase 4: Full QA & Branch Check** (end-to-end journey test across `public/`, broken link -> Vector runner -> redirect home -> `GUESTBOOK.LOG` + final `git status` / `git branch` verification).
+
+---
+
+## [2026-11-30 02:37 IST] — Phase 4 (Member 2 — Vector Runner 404): Full End-to-End QA & Branch Check
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Executed full end-to-end QA of the `public/` landing page -> broken link -> Vector runner 404 page -> win redirect -> `GUESTBOOK.LOG` user journey, verified `public/` and `server.js` remained completely untouched, and verified branch safety (`feature/m2-vector-runner-404`, nothing committed or pushed to `main`).
+- **Changes Made:**
+  - Updated `changelog.md` with Phase 4 QA results.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`) → exit code `0`.
+  - `npm test` (`frontend/`) → `11 passed (11)` (`src/lib/commandParser.test.ts`).
+  - `npm run build` (`frontend/`) → exit code `0` (routes `/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/status`, `/style.css`).
+  - Headless Edge CDP E2E QA against `next start -p 3100` (`qa_e2e.mjs`):
+    - `http://127.0.0.1:3100/` (`public/index.html`) → Document HTTP `200`.
+    - Clicked `/missing-sector` → Document HTTP `404`, rendered `ERR 404 // LOST SECTOR`, `<canvas>` active (`4682` non-background pixels).
+    - Tested `W` / `ArrowDown` controls → game transitioned to running, `window.scrollY === 0`.
+    - Viewport overflow check → `desktopOverflow: false` (`1440x900`), `mobileOverflow: false` (`360x780`).
+    - `GUESTBOOK.LOG` → opened dialog, submitted `QA404` / `"Vector runner QA passed!"`, verified persistence in `localStorage` (`insert_disk_404_guestbook`), `Escape` closed dialog.
+    - `prefers-reduced-motion: reduce` → clicked `[AUTO-REPAIR & GO HOME]`, observed win countdown banner, and verified automatic redirect back to `/` (HTTP `200`).
+    - `consoleErrors: []` (zero console errors or runtime exceptions).
+  - `git status` & `git branch` verified active branch `feature/m2-vector-runner-404`, `public/` and `server.js` completely untouched, and `main` untouched with zero pushes.
+- **Open Decisions / Next Steps:**
+  - All Phases 0–4 on `feature/m2-vector-runner-404` are complete and verified. Ready to preview or merge/push when explicitly instructed.
