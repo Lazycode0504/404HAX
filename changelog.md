@@ -208,3 +208,22 @@
   - Inspected `server.js` and every file inside `public/` (`index.html`, `archive.html`, `status.html`, `about.html`, `404.html`, `style.css`, `terminal.js`, `icon.svg`, `_redirects`).
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 0 before proceeding to **Phase 1: Clean, Game-First Error Page Layout & Link Wiring**.
+
+---
+
+## [2026-11-30 02:27 IST] — Phase 1 (Member 2 — Vector Runner 404): Game-First 404 Layout & `public/` Route Wiring
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Wired Next.js App Router (`frontend/`) to serve the unmodified static pages & styles from `public/` (`/`, `/archive`, `/status`, `/about`, `/style.css`) with HTTP `200`, and replaced `frontend/src/app/not-found.tsx` with the minimalist, game-first `Vector404Page` error page returning genuine HTTP `404` on all missing/broken links.
+- **Changes Made:**
+  - Created `frontend/src/lib/servePublic.ts` — reads unmodified static files from `../public` (`200 OK`).
+  - Replaced `frontend/src/app/page.tsx`, `archive/page.tsx`, `status/page.tsx`, `about/page.tsx` with static `route.ts` handlers (`frontend/src/app/route.ts`, `archive/route.ts`, `status/route.ts`, `about/route.ts`) plus `frontend/src/app/style.css/route.ts` (`export const dynamic = "force-static"`).
+  - Created `frontend/src/components/Vector404Page.tsx` — clutter-free `#1a1a16` / `#ffcf7b` / `#666258` / `#9dff7a` CRT layout with single-line `ERR 404 // LOST SECTOR` header, `<a href="/">[RETURN HOME]</a>` link back to the friend's homepage, central Phase 2 runner stage frame (`RECOVERY: [----------] 0%`), 1-line `[W / ↑] JUMP • [S / ↓] LEAN DOWN` legend, and `[GUESTBOOK.LOG]` drawer placeholder (ready for Phase 3).
+  - Updated `frontend/src/app/not-found.tsx` to render `<Vector404Page />`.
+  - Left `public/` and `server.js` 100% untouched.
+- **Verification / Checks Run:**
+  - `npx next typegen`, `npx tsc --noEmit` (`exit 0`), `npm test` (`11 passed`), `npm run build` (`exit 0`; routes `/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/status`, `/style.css`).
+  - `next start -p 3100` + `curl.exe` verification:
+    - `/`, `/archive`, `/status`, `/about`, `/style.css`, `/icon.svg` -> `200` (verified `/` returns unmodified `public/index.html`).
+    - `/missing-sector`, `/deep/lost/directory`, `/archve`, `/sector-13` -> `404` (verified HTML includes `ERR 404 // LOST SECTOR` and `RETURN HOME`).
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 1 before proceeding to **Phase 2: Vector-Inspired Parkour Runner (`SectorRunnerGame.tsx`)**.
