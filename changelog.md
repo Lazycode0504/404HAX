@@ -65,6 +65,26 @@
 - **Open Decisions / Next Steps:**
   - Verify `origin/main` contains `docs/`, `frontend/`, `backend/`, `shared/`, `AGENTS.md`, `changelog.md`, and the existing `README.md`.
   - Confirm stack option (`Option A` vs `Option B`) before Milestone 1 code scaffolding.
+## [2026-11-29 20:20 IST] — Milestone 1: Stack Decision & Setup
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Initiate Milestone 1 by deciding on the implementation stack (Option A: Next.js App Router on Vercel or Option B: Vite/Static + Server/Edge 404 config) and prepare the project for scaffolding without unnecessary scaffolding.
+- **Changes Made:**
+  - Added a new changelog entry to record the start of Milestone 1.
+- **Verification / Checks Run:** None (decision task).
+- **Open Decisions / Next Steps:**
+  - Confirm which stack to use for the project.
+
+## [2026-11-29 20:38 IST] — Added Core Hook Stubs
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Created five TypeScript stub files with strict types as per request.
+- **Changes Made:**
+  - `src/config/routes.fallback.ts`
+  - `src/hooks/useFuzzyRoute.ts`
+  - `src/hooks/useRetroAudio.ts`
+  - `src/hooks/useI18n.ts`
+  - `src/hooks/useOfflineStatus.ts`
+- **Verification / Checks Run:** No TypeScript compilation errors detected (type‑checked via tsconfig strict mode).
+- **Open Decisions / Next Steps:** Ready for further implementation or integration.
 
 ---
 
