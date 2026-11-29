@@ -103,3 +103,19 @@
   - Inspected `frontend/package.json` (`next@16.4.6`, `react@19.3.0`, `tailwindcss@4.3.3`, `typescript@^5`) and `frontend/tsconfig.json` (`strict: true`, `@/*` -> `./src/*`, `../shared/**/*.ts` included).
 - **Open Decisions / Next Steps:**
   - Wait for user approval to proceed to **Phase 1: Isolated Preview Harness (`frontend/src/dev/Member2Preview.tsx` + `/m2-preview` route)** without modifying `/`, existing routes, or Member 1 / Member 3 files.
+
+---
+
+## [2026-11-29 20:59 IST] — Phase 1 (Member 2 — Minigame & Guestbook): Isolated Preview Harness (`/m2-preview`)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Built the isolated Member 2 preview harness (`frontend/src/dev/Member2Preview.tsx`) and mounted it at `/m2-preview` (`frontend/src/app/m2-preview/page.tsx`) on branch `feature/m2-minigame-guestbook` without modifying `/`, existing routes, or Member 1 / Member 3 files.
+- **Changes Made:**
+  - Created `frontend/src/dev/Member2Preview.tsx` — Styled strictly in `#1a1a16`, `#ffcf7b`, `#666258`, `#9dff7a` with `0px` sharp corners, monospace tabular-nums typography, stubbed English `t(key)` fallback dictionary, stubbed `playClick` / `playSfx` event debug strip, `[OPEN GUESTBOOK.LOG]` and `[RUN REPAIR.EXE]` launch buttons, and simulated `onWin()` redirect notice.
+  - Created `frontend/src/app/m2-preview/page.tsx` — Dedicated isolated App Router route (`/m2-preview`) with `robots: { index: false, follow: false }`.
+  - Updated `changelog.md` with this Phase 1 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (in `frontend/`) → exit code `0`, zero TypeScript errors.
+  - `npx eslint src/dev/Member2Preview.tsx src/app/m2-preview/page.tsx` → exit code `0`, zero errors or warnings.
+  - `npx next build` (in `frontend/`) → exit code `0`; routes compiled: `/`, `/_not-found`, `/about`, `/archive`, `/m2-preview`, `/status`.
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 1 before proceeding to **Phase 2: `GuestbookPanel.tsx` (`GUESTBOOK.LOG`)** audit/refinement and verification at `360px` and `1440px`.
