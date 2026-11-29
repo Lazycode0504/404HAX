@@ -109,3 +109,20 @@
     - `/about` -> `HTTP/1.1 200 OK`
 - **Open Decisions / Next Steps:**
   - Proceed to building the Member 1 amber-phosphor CRT recovery terminal UI in `frontend/src/components/terminal/` and wiring into `frontend/src/app/not-found.tsx`.
+
+---
+
+## [2026-11-29 22:00 IST] — Milestone 2: CRT Global CSS, StatusBar & BootSequence Components
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Started Milestone 2 (Member 1 CRT Recovery Terminal). Created global CRT stylesheet with palette tokens, animations, and typography. Built `StatusBar` (top hardware bar with LED, online/offline, SFX toggle, LANG toggle) and `BootSequence` (0.8s read-error diagnostic sequence with `prefers-reduced-motion` support).
+- **Changes Made:**
+  - Created `frontend/src/app/globals.css` — CRT palette tokens (`--bg`, `--amber`, `--bezel`, `--inode`), `cursor-blink`, `led-blink`, `boot-line` keyframes, reduced-motion overrides, global resets.
+  - Updated `frontend/src/app/layout.tsx` to import `globals.css`.
+  - Created `frontend/src/components/terminal/StatusBar.tsx` — header bar with disk LED (5x click counter), online/offline indicator via `useOnlineStatus`, `[SFX: OFF/ON]` toggle, `[LANG: EN|HI|ES]` toggle.
+  - Created `frontend/src/components/terminal/StatusBar.module.css`.
+  - Created `frontend/src/components/terminal/BootSequence.tsx` — 11-line deterministic read-error sequence (72ms/line ≈ 0.8s total), instantly completes under `prefers-reduced-motion: reduce`.
+  - Created `frontend/src/components/terminal/BootSequence.module.css`.
+- **Verification / Checks Run:**
+  - Files created and confirmed in working tree (`git status`). Build verification pending (will run after full terminal shell is wired).
+- **Open Decisions / Next Steps:**
+  - Build `DirectoryTree`, `CommandPrompt`, and `TerminalShell` components, wire into `frontend/src/app/not-found.tsx`.
