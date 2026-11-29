@@ -58,3 +58,25 @@ An interactive late-1980s amber-phosphor disk recovery terminal served with a ge
   curl -I https://your-url/a/b/c
   ```
   Both MUST return `HTTP/2 404` or `HTTP/1.1 404`.
+
+---
+
+## Member 1 contracts
+
+Member 1 owns the Next.js App Router shell (`frontend/src/app/`), `frontend/src/config/routes.ts`, terminal UI (`frontend/src/components/terminal/`), and genuine HTTP `404` delivery via `frontend/src/app/not-found.tsx` (without `output: 'export'`). Until Member 2 and Member 3 merge their implementations, Member 1 compiles against the local stubs below:
+
+### Stub Components (`frontend/src/components/stubs/`)
+| Symbol | Owner | Stub Path | Stub Props | Replacement Plan |
+| --- | --- | --- | --- | --- |
+| `SectorRunnerGame` | Member 2 | `frontend/src/components/stubs/SectorRunnerGame.tsx` | `{ onClose: () => void }` | Replace stub file (or re-export from Member 2's component module) and wire `onWin` / `playSfx` when integrating `REPAIR.EXE`. |
+| `GuestbookPanel` | Member 2 | `frontend/src/components/stubs/GuestbookPanel.tsx` | `{ onClose: () => void }` | Replace stub with Member 2's `localStorage`-backed `GUESTBOOK.LOG` component (optionally passing `playClick` / `t`). |
+| `SecretFileModal` | Member 2 | `frontend/src/components/stubs/SecretFileModal.tsx` | `{ onClose: () => void }` | Replace stub with Member 2's `SECTOR_00.SYS` modal (triggered by `DIR /A`, `RECOVER`, or 5x LED clicks). |
+
+### Stub Hooks (`frontend/src/hooks/`)
+| Hook | Owner | Stub Path | Stub Signature | Replacement Plan |
+| --- | --- | --- | --- | --- |
+| `useAudio` | Member 3 | `frontend/src/hooks/useAudio.ts` | `() => { playBeep(): void; sfxOn: boolean; toggleSfx(): void }` | Swap implementation inside `frontend/src/hooks/useAudio.ts` with Member 3's Web Audio synthesizer keeping `playBeep`, `sfxOn`, and `toggleSfx` intact. |
+| `useI18n` | Member 3 | `frontend/src/hooks/useI18n.ts` | `() => { lang: 'EN' \| 'HI' \| 'ES'; setLang(l): void; t(key: string): string }` | Swap implementation inside `frontend/src/hooks/useI18n.ts` with Member 3's `EN`/`HI`/`ES` dictionary lookup and `navigator.language` detection. |
+| `useOnlineStatus` | Member 3 | `frontend/src/hooks/useOnlineStatus.ts` | `() => boolean` | Enhance `frontend/src/hooks/useOnlineStatus.ts` with Service Worker registration/status while preserving the `boolean` return value. |
+| `useFuzzyMatch` | Member 3 | `frontend/src/hooks/useFuzzyMatch.ts` | `(path: string) => string \| null` | Replace `return null` in `frontend/src/hooks/useFuzzyMatch.ts` with Member 3's Levenshtein matcher against `VALID_ROUTES` (`frontend/src/config/routes.ts`). |
+

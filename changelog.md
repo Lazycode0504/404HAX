@@ -65,3 +65,21 @@
 - **Open Decisions / Next Steps:**
   - Verify `origin/main` contains `docs/`, `frontend/`, `backend/`, `shared/`, `AGENTS.md`, `changelog.md`, and the existing `README.md`.
   - Confirm stack option (`Option A` vs `Option B`) before Milestone 1 code scaffolding.
+
+---
+
+## [2026-11-29 21:07 IST] — Member 1 Next.js App Router Scaffold, Stubs & Contracts
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Initialized Next.js App Router + TypeScript inside `frontend/` (without `output: 'export'`), on branch `feature/m1-terminal-shell-routing`, with placeholder App Router routes, `src/config/routes.ts`, Member 2 stub components, Member 3 stub hooks, and `README.md` Member 1 contracts documentation.
+- **Changes Made:**
+  - Created `.gitignore` at repo root and `frontend/package.json`, `frontend/package-lock.json`, `frontend/next.config.ts`, `frontend/tsconfig.json`.
+  - Created App Router placeholder pages (`frontend/src/app/layout.tsx`, `page.tsx`, `not-found.tsx`, `archive/page.tsx`, `status/page.tsx`, `about/page.tsx`).
+  - Created `frontend/src/config/routes.ts` (`VALID_ROUTES`) and `frontend/src/components/terminal/.gitkeep`.
+  - Created Member 2 stub components in `frontend/src/components/stubs/` (`SectorRunnerGame.tsx`, `GuestbookPanel.tsx`, `SecretFileModal.tsx`, `index.ts`) accepting `{ onClose: () => void }`.
+  - Created Member 3 stub hooks in `frontend/src/hooks/` (`useAudio.ts`, `useI18n.ts`, `useOnlineStatus.ts`, `useFuzzyMatch.ts`, `index.ts`).
+  - Added `## Member 1 contracts` section to `README.md`.
+- **Verification / Checks Run:**
+  - Ran `npm.cmd run build` inside `frontend/`: compiled successfully in 2.8s, TypeScript passed, generated routes `/`, `/_not-found`, `/about`, `/archive`, `/status` (exit code 0).
+- **Open Decisions / Next Steps:**
+  - Build Member 1 terminal shell UI inside `frontend/src/components/terminal/` and wire to `frontend/src/app/not-found.tsx` and valid routes.
+  - Set Vercel Root Directory to `frontend` (or configure monorepo root) when deploying preview.
