@@ -9,31 +9,31 @@
 - [x] Initialize folder skeleton (`docs/`, `frontend/`, `backend/`, `shared/`).
 - [x] Author core `.md` specs (`PROJECT.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `TASKS.md`).
 - [x] Initialize `README.md`, `AGENTS.md`, and `changelog.md`.
-- [ ] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
+- [x] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
 
 ---
 
 ## Milestone 1: Hours 0–3 — Setup & HTTP 404 Gate
-- [ ] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
+- [x] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
 - [ ] Lock `shared/` TypeScript interfaces from [API_CONTRACT.md](./API_CONTRACT.md).
-- [ ] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
+- [x] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
 - [ ] Deploy early preview and run `curl -I` Gate 1 & Gate 2 checks:
-  - [ ] `/nope` returns HTTP `404`
-  - [ ] `/a/b/c` returns HTTP `404`
-  - [ ] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200`
+  - [x] `/nope` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/a/b/c` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200` (routes verified locally on `next start`)
 
 ---
 
 ## Milestone 2: Hours 3–10 — Parallel Core Build
 
 ### Member 1 — Routing Shell & Core CRT Recovery Terminal
-- [ ] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
-- [ ] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
-- [ ] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
-- [ ] Build clickable & keyboard-navigable `DIR A:\` directory tree.
-- [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.
-- [ ] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
-- [ ] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
+- [x] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
+- [x] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
+- [x] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
+- [x] Build clickable & keyboard-navigable `DIR A:\` directory tree.
+- [x] Build `RECOVERY_LOG.TXT` in-theme viewer.
+- [x] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
+- [x] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
 
 ### Member 2 — `REPAIR.EXE` Minigame, Guestbook & Secret Sector
 - [ ] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
@@ -57,11 +57,11 @@
 ---
 
 ## Milestone 4: Hours 15–20 — Polish & Accessibility
-- [ ] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal and `REPAIR.EXE`).
-- [ ] `prefers-reduced-motion` verification across boot animation, CRT effects, and runner game.
-- [ ] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
+- [x] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal — Member 1 scope verified; `REPAIR.EXE` pending Member 2).
+- [x] `prefers-reduced-motion` verification across boot animation, CRT effects (Member 1 scope verified; runner game pending Member 2).
+- [x] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
 - [ ] Offline reload test in DevTools (`Offline` mode + reload on missing route).
-- [ ] Zero console errors / warnings check across all routes and modals.
+- [x] Zero console errors / warnings check across all routes and Member 1 modals.
 
 ---
 
