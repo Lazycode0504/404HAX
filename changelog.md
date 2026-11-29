@@ -126,3 +126,28 @@
   - Files created and confirmed in working tree (`git status`). Build verification pending (will run after full terminal shell is wired).
 - **Open Decisions / Next Steps:**
   - Build `DirectoryTree`, `CommandPrompt`, and `TerminalShell` components, wire into `frontend/src/app/not-found.tsx`.
+
+---
+
+## [2026-11-29 22:39 IST] — CRT Visual Foundation: TerminalShell, TopStatusBar, Scanlines, Phosphor Glow
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Built the full visual CRT foundation: globals.css with 4 palette tokens, scanline overlay, phosphor text-shadow, blinking block cursor, focus rings, reduced-motion support. Created `TopStatusBar` with LED, volume label, and 3 Member 3 hook slots (NET/OFFLINE, SFX, LANG). Created `TerminalShell` with bezel border, sticky HOME/ESCAPE button, screen region, and command input row. Wired `not-found.tsx` into `TerminalShell`.
+- **Changes Made:**
+  - Rewrote `frontend/src/app/globals.css` — 4 CSS tokens, scanline `body::after` overlay (opacity 0.07, pointer-events: none), phosphor `text-shadow`, `.cursor` blink, `.led-blink`, `.boot-line` keyframes, `prefers-reduced-motion: reduce` overrides. Monospace font stack with `--font-mono` CSS variable.
+  - Updated `frontend/src/app/layout.tsx` — removed Google Font import (network-dependent), kept system monospace fallback.
+  - Created `frontend/src/components/terminal/TopStatusBar.tsx` — LED button (`onLedClick`, `ledActive` props), `A:\RECOVERY` label, `[NET: ONLINE/OFFLINE]` via `useOnlineStatus`, `[SFX: OFF/ON]` via `useAudio`, `[LANG: EN|HI|ES]` via `useI18n` with cycle function.
+  - Created `frontend/src/components/terminal/TopStatusBar.module.css`.
+  - Created `frontend/src/components/terminal/TerminalShell.tsx` — 2px bezel border, sticky `⌂ HOME / ESCAPE` link (real `<a href="/">` for zero-history recovery), `missingPath` display, screen `{children}` region, `C:\>` command input with uppercase, `.cursor` indicator. LED 5-click counter with `CustomEvent` placeholder for secret unlock.
+  - Created `frontend/src/components/terminal/TerminalShell.module.css` — responsive layout (bezel collapses at 360px, flex-wrap on status/escape bands).
+  - Updated `frontend/src/app/not-found.tsx` — wraps in `<TerminalShell>` with `missingPath` and `ERR 404 — sector not found` placeholder.
+  - Removed superseded `StatusBar.tsx`, `StatusBar.module.css`, and `.gitkeep` from `frontend/src/components/terminal/`.
+- **Verification / Checks Run:**
+  - `npm.cmd run build` inside `frontend/`: compiled in 2.1s, TypeScript passed, 5 routes generated.
+  - `next start -p 3000` + `curl.exe -s -o NUL -w "%{http_code}"`:
+    - `/nope` → 404, `/a/b/c` → 404, `/missing-sector` → 404, `/deep/lost/directory` → 404
+    - `/` → 200, `/archive` → 200, `/status` → 200, `/about` → 200
+  - WCAG contrast ratios calculated: amber `#ffcf7b` on bg `#1a1a16` = **12.02:1** (AAA), inode `#9dff7a` on bg `#1a1a16` = **14.14:1** (AAA), bezel `#666258` on bg `#1a1a16` = **2.87:1** (decorative only).
+  - Browser screenshot could not be taken (third-party model quota exhausted). Manual 360px/1440px overflow test pending.
+- **Open Decisions / Next Steps:**
+  - Build `DirectoryTree`, `RecoveryLog`, and full `CommandPrompt` handler inside terminal shell.
+  - Visually test 360px and 1440px viewports for horizontal overflow.
