@@ -227,3 +227,24 @@
     - `/missing-sector`, `/deep/lost/directory`, `/archve`, `/sector-13` -> `404` (verified HTML includes `ERR 404 // LOST SECTOR` and `RETURN HOME`).
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 1 before proceeding to **Phase 2: Vector-Inspired Parkour Runner (`SectorRunnerGame.tsx`)**.
+
+---
+
+## [2026-11-30 02:30 IST] — Phase 2 (Member 2 — Vector Runner 404): Vector-Inspired Parkour Runner (`SectorRunnerGame.tsx`)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Built the Vector-inspired 2D parkour silhouette runner in `frontend/src/components/SectorRunnerGame.tsx` strictly in `#1a1a16`, `#ffcf7b`, `#666258`, `#9dff7a`, and mounted it front-and-center inside `frontend/src/components/Vector404Page.tsx`. Kept `public/` and `server.js` completely untouched.
+- **Changes Made:**
+  - Rebuilt `frontend/src/components/SectorRunnerGame.tsx` (preserving `SectorRunnerProps`):
+    - Articulated silhouette runner with multi-frame sprinting cycle, tucked parkour jump/vault with variable hop height, and low lean-down/slide posture (`SLIDE_H = 20`) over a parallax CRT rooftop skyline (`#666258`) and kinetic track particles.
+    - Enforced strict controls: `W` / `ArrowUp` = Jump, `S` / `ArrowDown` = Lean Down / Slide (holdable, fast-fall in air), `preventDefault()` on `ArrowUp`/`ArrowDown`, plus mobile `[ ▲ JUMP ]` and holdable `[ ▼ LEAN DOWN ]` buttons.
+    - Implemented `Math.random()` procedural obstacle generator (`hurdle`, `overhead`, `vault`, `combo_low` -> `overhead`) with speed-based dynamic fairness spacing (`computeFairGap`).
+    - Added live `RECOVERY: [----------] 0%` ASCII bar (14 obstacles to `100%`), instant-retry impact banner, 3s win countdown (`SECTOR RESTORED — REDIRECTING HOME IN 3...`) calling `onWin()` to redirect to `/`, `[PLAY AGAIN]` / `[STAY]` controls, and `prefers-reduced-motion` `[AUTO-REPAIR & GO HOME]` button.
+  - Updated `frontend/src/components/Vector404Page.tsx` to render `<SectorRunnerGame />` directly in the center stage with `onWin={() => window.location.assign("/")}` and `paused={guestbookOpen}`.
+  - Updated `changelog.md` with this Phase 2 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`) → exit code `0`.
+  - `npm test` (`frontend/`) → `11 passed (11)` (`src/lib/commandParser.test.ts`).
+  - `npm run build` (`frontend/`) → exit code `0`.
+  - `next start -p 3100` + `curl.exe` → `/` returned `200`, `/missing-sector` returned `404` with `<canvas`, `RECOVERY:`, and `[W / ↑] JUMP`.
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 2 before proceeding to **Phase 3: Build & Connect `GuestbookPanel.tsx` + Final Polish**.

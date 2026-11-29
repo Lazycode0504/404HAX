@@ -1,17 +1,33 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import SectorRunnerGame from "@/components/SectorRunnerGame";
 
 const EN_STRINGS: Record<string, string> = {
   "error.header": "ERR 404 // LOST SECTOR",
   "error.return_home": "[RETURN HOME]",
   "error.return_home_aria": "Return to homepage",
-  "error.recovery_label": "RECOVERY: [----------] 0%",
-  "error.stage_title": "INSERT DISK 404 // VECTOR RUNNER STAGE",
-  "error.stage_subtitle": "PLAYABLE PARKOUR RECOVERY MODULE CONNECTS IN PHASE 2",
   "error.controls_legend": "[W / ↑] JUMP   •   [S / ↓] LEAN DOWN",
   "error.guestbook_btn": "[GUESTBOOK.LOG]",
   "error.guestbook_open_aria": "Open Guestbook of the Lost",
+  "runner.progress_aria": "Sector recovery progress",
+  "runner.recovery_prefix": "RECOVERY:",
+  "runner.canvas_aria":
+    "Vector parkour sector runner canvas. Press W or ArrowUp to jump, S or ArrowDown to lean down.",
+  "runner.idle_prompt": "PRESS W / ↑ OR TAP CANVAS TO SPRINT",
+  "runner.start_btn": "[START RUN]",
+  "runner.impact": "IMPACT DETECTED — PRESS W / ↑ TO RETRY",
+  "runner.retry_btn": "[RETRY]",
+  "runner.win_prefix": "SECTOR RESTORED — REDIRECTING HOME IN",
+  "runner.play_again": "[PLAY AGAIN]",
+  "runner.stay": "[STAY]",
+  "runner.restored_stay": "SECTOR RESTORED — REDIRECT CANCELLED",
+  "runner.autorepair": "[AUTO-REPAIR & GO HOME]",
+  "runner.autorepair_aria": "Auto-repair sector and return to homepage",
+  "runner.jump_btn": "[ ▲ JUMP ]",
+  "runner.jump_aria": "Jump",
+  "runner.lean_btn": "[ ▼ LEAN DOWN ]",
+  "runner.lean_aria": "Hold to lean down and slide",
   "guestbook.drawer_title": "GUESTBOOK.LOG",
   "guestbook.drawer_pending": "READ / SIGN LOGBOOK CONNECTS IN PHASE 3",
   "guestbook.close": "[CLOSE]",
@@ -21,11 +37,23 @@ function t(key: string): string {
   return EN_STRINGS[key] ?? key;
 }
 
+function noopPlaySfx(_type: "jump" | "hit" | "win") {
+  // Audio hook slot reserved for Member 3 Web Audio integration
+}
+
 export default function Vector404Page() {
   const [guestbookOpen, setGuestbookOpen] = useState(false);
 
   const closeGuestbook = useCallback(() => {
     setGuestbookOpen(false);
+  }, []);
+
+  const handleWin = useCallback(() => {
+    window.location.assign("/");
+  }, []);
+
+  const handleStay = useCallback(() => {
+    // Player opted to stay on the 404 screen instead of redirecting home
   }, []);
 
   useEffect(() => {
@@ -78,7 +106,7 @@ export default function Vector404Page() {
             gap: "0.75rem",
             borderBottom: "1px solid #666258",
             paddingBottom: "0.75rem",
-            marginBottom: "1rem",
+            marginBottom: "0.85rem",
           }}
         >
           <h1
@@ -93,7 +121,6 @@ export default function Vector404Page() {
             {t("error.header")}
           </h1>
 
-          {/* Native anchor ensures full clean load back to the static homepage */}
           <a
             href="/"
             aria-label={t("error.return_home_aria")}
@@ -114,61 +141,23 @@ export default function Vector404Page() {
           </a>
         </header>
 
-        {/* Central Runner Stage (Front & Center) */}
-        <section aria-label="Sector recovery runner stage">
-          <div
-            style={{
-              color: "#9dff7a",
-              fontSize: "0.85rem",
-              fontWeight: 700,
-              marginBottom: "0.5rem",
-            }}
-          >
-            {t("error.recovery_label")}
-          </div>
-
-          <div
-            style={{
-              width: "100%",
-              minHeight: "220px",
-              border: "1px solid #666258",
-              borderRadius: 0,
-              backgroundColor: "#1a1a16",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              textAlign: "center",
-              padding: "1.25rem",
-              boxSizing: "border-box",
-            }}
-          >
-            <p
-              style={{
-                margin: 0,
-                color: "#ffcf7b",
-                fontWeight: 700,
-                fontSize: "0.95rem",
-              }}
-            >
-              {t("error.stage_title")}
-            </p>
-            <p
-              style={{
-                margin: "0.5rem 0 0",
-                color: "#9dff7a",
-                fontSize: "0.82rem",
-              }}
-            >
-              {t("error.stage_subtitle")}
-            </p>
-          </div>
+        {/* Central Vector Parkour Runner */}
+        <section aria-label="Sector recovery parkour game">
+          <SectorRunnerGame
+            onWin={handleWin}
+            onExit={handleStay}
+            playSfx={noopPlaySfx}
+            t={t}
+            paused={guestbookOpen}
+          />
         </section>
 
         {/* 1-Line Control Legend + Secondary Guestbook Toggle */}
         <footer
           style={{
             marginTop: "0.85rem",
+            borderTop: "1px solid #666258",
+            paddingTop: "0.75rem",
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
@@ -210,7 +199,7 @@ export default function Vector404Page() {
         </footer>
       </div>
 
-      {/* Phase 1 Secondary Guestbook Drawer Placeholder (Replaced in Phase 3) */}
+      {/* Phase 1-2 Secondary Guestbook Drawer Placeholder (Connects GuestbookPanel in Phase 3) */}
       {guestbookOpen && (
         <div
           role="dialog"
