@@ -7,25 +7,29 @@ import styles from './TerminalShell.module.css';
 
 interface TerminalShellProps {
   missingPath?: string;
+  onRevealSecret?: () => void;
   children: ReactNode;
 }
 
-export function TerminalShell({ missingPath, children }: TerminalShellProps) {
+export function TerminalShell({
+  missingPath,
+  onRevealSecret,
+  children,
+}: TerminalShellProps) {
   const [ledCount, setLedCount] = useState(0);
   const [cmdInput, setCmdInput] = useState('');
 
   const handleLedClick = useCallback(() => {
     setLedCount((n) => {
       const next = n + 1;
-      // Member 2 will wire actual secret unlock here (5 clicks)
+      // 5 clicks reveal and open hidden SECTOR_00.SYS
       if (next >= 5) {
-        // placeholder — emit custom event for now
-        window.dispatchEvent(new CustomEvent('disk404:secret-unlock'));
-        return 0; // reset
+        onRevealSecret?.();
+        return 0;
       }
       return next;
     });
-  }, []);
+  }, [onRevealSecret]);
 
   function handleCmdKey(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === 'Enter') {

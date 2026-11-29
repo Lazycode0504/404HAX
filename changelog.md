@@ -171,3 +171,20 @@
     - `/` -> `200`.
 - **Open Decisions / Next Steps:**
   - Build Phase 4 `DirectoryTree` (`DIR A:\`), `RECOVERY_LOG.TXT` viewer, and interactive `CommandPrompt` inside `NotFoundTerminal`.
+
+---
+
+## [2026-11-29 22:52 IST] — Phase 4: DirectoryTree, Shared TerminalStateContext & Modal Focus Trap
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented the post-boot `DIR A:\` tree (`ENTRIES` built from `VALID_ROUTES` + static entries), shared `useTerminalState` context (`activeView`, `secretRevealed`, `revealSecret`, `openView`, `closeView`), keyboard roving-tabindex navigation (`ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter`/`Tab`), and focus-trapped modal/inline panels with `Escape`-to-close focus restoration.
+- **Changes Made:**
+  - Created `frontend/src/components/terminal/TerminalStateContext.tsx` (`TerminalStateProvider`, `useTerminalState`).
+  - Created `frontend/src/components/terminal/DirectoryTree.tsx` & `DirectoryTree.module.css` — exports `ENTRIES` and `DirectoryEntry`, renders `<Link>` for `DIR` routes (`HOME (/)` works with zero history) and `<button>` for actions, `>` marker + `var(--inode)` active highlight, hidden `SECTOR_00.SYS` until `secretRevealed`.
+  - Created `frontend/src/components/terminal/ModalOverlay.tsx` & `ModalOverlay.module.css` — `role="dialog"`, `aria-modal="true"`, `Tab`/`Shift+Tab` focus trap, `Escape` close.
+  - Updated `frontend/src/components/terminal/TerminalShell.tsx` (`onRevealSecret` prop on 5x LED clicks) and `frontend/src/components/terminal/NotFoundTerminal.tsx` (wired `DirectoryTree`, stub modals `SectorRunnerGame`, `GuestbookPanel`, `SecretFileModal`, and inline `RECOVERY_LOG.TXT` panel).
+- **Verification / Checks Run:**
+  - `npm.cmd run build` inside `frontend/`: compiled in `2.1s`, TypeScript passed (`860ms`), generated `/`, `/_not-found`, `/about`, `/archive`, `/status` (exit code 0).
+  - Interactive browser keyboard verification pending (manual or browser check on `/nope`).
+- **Open Decisions / Next Steps:**
+  - Phase 5: Build interactive `CommandPrompt` parser sharing `ENTRIES` and `useTerminalState`.
+  - Phase 6: Build full `RECOVERY_LOG.TXT` inline viewer.
