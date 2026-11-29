@@ -1,0 +1,250 @@
+/* GuestbookPanel.module.css — Square Retro Chat Panel Styles */
+
+.panelRoot {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: #ffcf7b;
+  font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  border-bottom: 1px solid #666258;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.headerTitle {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #9dff7a;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.signalDot {
+  display: inline-block;
+  color: #9dff7a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .signalDot {
+    animation: gb-pulse 1.3s steps(2, start) infinite;
+  }
+}
+
+@keyframes gb-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.countBadge {
+  border: 1px solid #666258;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #ffcf7b;
+  white-space: nowrap;
+}
+
+.feed {
+  flex: 1;
+  min-height: 180px;
+  overflow-y: auto;
+  border: 1px solid #666258;
+  padding: 0.5rem;
+  margin-bottom: 0.65rem;
+  background-color: rgba(26, 26, 22, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  scrollbar-width: thin;
+  scrollbar-color: #666258 #1a1a16;
+}
+
+.feed::-webkit-scrollbar {
+  width: 6px;
+}
+
+.feed::-webkit-scrollbar-track {
+  background: #1a1a16;
+}
+
+.feed::-webkit-scrollbar-thumb {
+  background: #666258;
+}
+
+.feed::-webkit-scrollbar-thumb:hover {
+  background: #ffcf7b;
+}
+
+.msgCard {
+  border: 1px solid #666258;
+  padding: 0.42rem 0.55rem;
+  background-color: rgba(26, 26, 22, 0.85);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .msgNew {
+    animation: msg-enter 180ms ease-out forwards, msg-sweep 900ms ease-out forwards;
+  }
+}
+
+@keyframes msg-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes msg-sweep {
+  0% {
+    border-color: #ffcf7b;
+    background-color: rgba(255, 207, 123, 0.16);
+  }
+  100% {
+    border-color: #666258;
+    background-color: rgba(26, 26, 22, 0.85);
+  }
+}
+
+.msgMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  margin-bottom: 0.18rem;
+}
+
+.callsign {
+  color: #9dff7a;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.timestamp {
+  color: #ffcf7b;
+  opacity: 0.82;
+  white-space: nowrap;
+}
+
+.msgBody {
+  margin: 0;
+  color: #ffcf7b;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.promptBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: #ffcf7b;
+}
+
+.cursorBlock {
+  display: inline-block;
+  margin-left: 0.25rem;
+  color: #9dff7a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cursorBlock {
+    animation: cur-blink 1s step-end infinite;
+  }
+}
+
+@keyframes cur-blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.inputRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+
+.inputField {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #666258;
+  border-radius: 0;
+  background-color: #1a1a16;
+  color: #ffcf7b;
+  font-family: inherit;
+  font-size: 0.82rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.composeRow {
+  display: flex;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+
+.sendBtn {
+  border: 1px solid #9dff7a;
+  border-radius: 0;
+  background-color: #1a1a16;
+  color: #9dff7a;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.35rem 0.65rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sendBtn:disabled {
+  border-color: #666258;
+  color: #ffcf7b;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.errorBox {
+  margin: 0;
+  border: 1px solid #ffcf7b;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.78rem;
+  color: #ffcf7b;
+}
+
+.cooldownNote {
+  font-size: 0.76rem;
+  color: #9dff7a;
+}

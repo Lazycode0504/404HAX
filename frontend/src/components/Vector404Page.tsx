@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import BrokenMonitorBackdrop from "@/components/BrokenMonitorBackdrop";
+import GuestbookPanel from "@/components/GuestbookPanel";
 import SectorRunnerGame from "@/components/SectorRunnerGame";
 import { useChiptuneAudio } from "@/hooks/useChiptuneAudio";
 import { translateM2 } from "@/lib/m2Strings";
@@ -38,6 +39,10 @@ export default function Vector404Page() {
   const handleStay = useCallback(() => {
     playClick();
   }, [playClick]);
+
+  const handleNoopClose = useCallback(() => {
+    // Side-by-side inline Guestbook remains permanently mounted
+  }, []);
 
   return (
     <>
@@ -92,22 +97,16 @@ export default function Vector404Page() {
               </p>
             </section>
 
-            {/* Right / Companion Window (~35%, Square Chat Slot for Phase 4) */}
+            {/* Right / Companion Window (~35%, Permanent Square GUESTBOOK.LOG) */}
             <aside
               aria-label={translateM2("error.guestbook_aria")}
               className={styles.chatPane}
             >
-              <div className={styles.chatPlaceholderHeader}>
-                <span>
-                  <span className={styles.signalDot} aria-hidden="true">
-                    ●
-                  </span>
-                  {translateM2("error.guestbook_signal").replace(/^●\s*/, "")}
-                </span>
-              </div>
-              <div className={styles.chatPlaceholderBody}>
-                {translateM2("error.guestbook_slot_msg")}
-              </div>
+              <GuestbookPanel
+                onClose={handleNoopClose}
+                playClick={playClick}
+                t={translateM2}
+              />
             </aside>
           </div>
         </div>

@@ -358,3 +358,18 @@
   - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
 - **Open Decisions / Next Steps:**
   - Proceed to **Phase 4: Permanent Side-by-Side Square `GUESTBOOK.LOG` Chat Panel (`GuestbookPanel.tsx`)**.
+
+---
+
+## [2026-11-30 03:09 IST] — Phase 4 (Layered Vector 404): Permanent Side-by-Side Square `GUESTBOOK.LOG` Chat Panel
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Refactored `frontend/src/components/GuestbookPanel.tsx` into a permanent side-by-side square retro chat panel (`GuestbookPanel.module.css`) mounted inside the right ~35% pane of `frontend/src/components/Vector404Page.tsx`. Kept `public/` and `server.js` untouched.
+- **Changes Made:**
+  - Created `frontend/src/components/GuestbookPanel.module.css` — live pulsing `#9dff7a` signal dot, entry count badge, slim custom scrollbar, `180ms` message slide/fade-in + amber phosphor highlight sweep on new posts, blinking `█` composer prompt, and `prefers-reduced-motion` support.
+  - Updated `frontend/src/components/GuestbookPanel.tsx` — permanently rendered chat-log layout preserving `GuestbookProps`, 4 atmospheric seeds, `insert_disk_404_guestbook` `localStorage` persistence, XSS-safe plain-text rendering, 5s cooldown, `[SEND]` (`Enter` submits), and `playClick()`.
+  - Updated `frontend/src/components/Vector404Page.tsx`, `Vector404Page.module.css`, and `frontend/src/lib/m2Strings.ts` — mounted `<GuestbookPanel />` side-by-side beside `<SectorRunnerGame />` with square `aspect-ratio: 1 / 1` + `overflow: hidden` scroll containment on desktop.
+  - Updated `changelog.md` with Phase 4 details.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
+- **Open Decisions / Next Steps:**
+  - Proceed to **Phase 5: Full End-to-End QA & Handoff Check**.
