@@ -1,544 +1,832 @@
 "use client";
-// src/components/SectorRunnerGame.tsx — REPAIR.EXE (Phase 4 Minigame)
+// src/components/SectorRunnerGame.tsx — REPAIR.EXE (2D 8-Bit Minigame)
 // Member 2 component. Chrome Dino-style 1-bit amber <canvas> runner.
 // DO NOT modify prop interface.
 
 import {
+  useCallback,
   useEffect,
   useRef,
-  useCallback,
   useState,
-  useReducer,
+  useSyncExternalStore,
 } from "react";
 import type { SectorRunnerProps } from "@/lib/contracts";
 
-/* ============================================================
-   DESIGN TOKENS (must only use these 4 colors)
-============================================================ */
-const C_BG     = "#1a1a16"; // CRT charcoal
-const C_AMBER  = "#ffcf7b"; // primary text / player
-const C_BEZEL  = "#666258"; // secondary / obstacles
-const C_GREEN  = "#9dff7a"; // progress / win
+export type { SectorRunnerProps };
 
 /* ============================================================
-   GAME CONSTANTS
+   FILE 04-C PALETTE TOKENS (strictly 4 colors only)
 ============================================================ */
-const CANVAS_W  = 600;
-const CANVAS_H  = 160;
-const GROUND_Y  = CANVAS_H - 32;
-const PLAYER_X  = 60;
-const PLAYER_W  = 24;
-const PLAYER_H  = 28;
-const GRAVITY   = 0.55;
-const JUMP_VEL  = -11;
-const DUCK_H    = 14;
-const SPEED_INIT = 4.5;
-const SPEED_MAX  = 8;
-const OBSTACLES_TO_WIN = 12; // clearing 12 obstacles = 100%
+const C_BG = "#1a1a16";
+const C_AMBER = "#ffcf7b";
+const C_BEZEL = "#666258";
+const C_GREEN = "#9dff7a";
 
-type ObstacleKind = "low" | "mid";
+/* ============================================================
+   GAME CONSTANTS (~15-20s run across 12 obstacles)
+============================================================ */
+const CANVAS_W = 600;
+const CANVAS_H = 160;
+const GROUND_Y = CANVAS_H - 30;
+const PLAYER_X = 56;
+const PLAYER_W = 24;
+const PLAYER_H = 26;
+const DUCK_H = 14;
+const GRAVITY = 0.62;
+const JUMP_VEL = -10.8;
+const SPEED_INIT = 4.4;
+const SPEED_MAX = 6.8;
+const OBSTACLES_TO_WIN = 12;
+
+type ObstacleKind = "err_low" | "corrupt_low" | "spike_low" | "volt_mid";
+
 interface Obstacle {
+  id: number;
   x: number;
+  y: number;
   w: number;
   h: number;
   kind: ObstacleKind;
   label: string;
+  passed: boolean;
 }
 
 type GamePhase = "idle" | "running" | "dead" | "won";
 
-interface GameState {
+interface EngineState {
   phase: GamePhase;
   playerY: number;
   playerVY: number;
   isDucking: boolean;
   obstacles: Obstacle[];
-  score: number;      // obstacles cleared
+  nextObstacleId: number;
+  score: number;
   speed: number;
-  frame: number;
-  countdown: number | null; // win countdown seconds
+  distancePx: number;
+  countdown: number | null;
 }
 
-type GameAction =
-  | { type: "TICK"; dt: number }
-  | { type: "JUMP" }
-  | { type: "DUCK_START" }
-  | { type: "DUCK_END" }
-  | { type: "START" }
-  | { type: "RETRY" }
-  | { type: "WIN_TICK" }
-  | { type: "CANCEL_WIN" };
-
-function makeObstacle(x: number, speed: number): Obstacle {
-  const kinds: ObstacleKind[] = ["low", "low", "mid"];
-  const kind = kinds[Math.floor(Math.random() * kinds.length)];
-  const labels = ["[ERR]", "BAD-SEC", "##FAULT##", "CORRUPT", "VOLT↑"];
-  const label = labels[Math.floor(Math.random() * labels.length)];
-  const w = kind === "mid" ? 18 : 14;
-  const h = kind === "mid" ? 32 : 20;
-  return { x, w, h, kind, label };
+interface HudState {
+  phase: GamePhase;
+  score: number;
+  countdown: number | null;
 }
 
-function initState(): GameState {
+function subscribeReducedMotion(callback: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getReducedMotionServerSnapshot(): boolean {
+  return false;
+}
+
+function createObstacle(id: number, x: number): Obstacle {
+  const pool: ObstacleKind[] = ["err_low", "corrupt_low", "spike_low", "volt_mid"];
+  const kind = pool[id % pool.length];
+
+  if (kind === "volt_mid") {
+    // Mid-height voltage hazard: duck under with ArrowDown or clear with well-timed jump
+    const h = 18;
+    const w = 34;
+    const y = GROUND_Y - DUCK_H - h - 4;
+    return { id, x, y, w, h, kind, label: "VOLT^", passed: false };
+  }
+
+  if (kind === "spike_low") {
+    const h = 20;
+    const w = 24;
+    return { id, x, y: GROUND_Y - h, w, h, kind, label: "SPIKE", passed: false };
+  }
+
+  if (kind === "corrupt_low") {
+    const h = 26;
+    const w = 22;
+    return { id, x, y: GROUND_Y - h, w, h, kind, label: "##BAD##", passed: false };
+  }
+
+  const h = 22;
+  const w = 30;
+  return { id, x, y: GROUND_Y - h, w, h, kind, label: "[ERR]", passed: false };
+}
+
+function createEngineState(phase: GamePhase): EngineState {
   return {
-    phase: "idle",
+    phase,
     playerY: GROUND_Y - PLAYER_H,
     playerVY: 0,
     isDucking: false,
-    obstacles: [makeObstacle(CANVAS_W + 100, SPEED_INIT)],
+    obstacles: [createObstacle(1, CANVAS_W + 80)],
+    nextObstacleId: 2,
     score: 0,
     speed: SPEED_INIT,
-    frame: 0,
+    distancePx: 0,
     countdown: null,
   };
 }
 
 function rectsOverlap(
-  ax: number, ay: number, aw: number, ah: number,
-  bx: number, by: number, bw: number, bh: number
-) {
+  ax: number,
+  ay: number,
+  aw: number,
+  ah: number,
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number
+): boolean {
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-function reducer(state: GameState, action: GameAction): GameState {
-  switch (action.type) {
-    case "START":
-      return { ...initState(), phase: "running" };
-    case "RETRY":
-      return { ...initState(), phase: "running" };
-    case "CANCEL_WIN":
-      return { ...state, countdown: null, phase: "won" };
+function drawPlayerSprite(
+  ctx: CanvasRenderingContext2D,
+  y: number,
+  isDucking: boolean,
+  strideTick: number
+) {
+  const h = isDucking ? DUCK_H : PLAYER_H;
+  // Pixel-art 5.25" floppy disk / read-write head sprite
+  ctx.fillStyle = C_AMBER;
+  ctx.fillRect(PLAYER_X, Math.round(y), PLAYER_W, h);
 
-    case "JUMP": {
-      if (state.phase !== "running") return state;
-      const onGround = state.playerY >= GROUND_Y - PLAYER_H - 1;
-      if (!onGround) return state;
-      return { ...state, playerVY: JUMP_VEL, isDucking: false };
-    }
-    case "DUCK_START":
-      return state.phase === "running" ? { ...state, isDucking: true } : state;
-    case "DUCK_END":
-      return { ...state, isDucking: false };
+  // Corner notch & shutter cutout in CRT charcoal
+  ctx.fillStyle = C_BG;
+  ctx.fillRect(PLAYER_X + PLAYER_W - 5, Math.round(y), 5, 4);
+  ctx.fillRect(PLAYER_X + 4, Math.round(y) + 3, 12, isDucking ? 4 : 7);
 
-    case "WIN_TICK": {
-      const cd = (state.countdown ?? 3) - 1;
-      if (cd <= 0) return { ...state, countdown: 0 }; // triggers onWin
-      return { ...state, countdown: cd };
-    }
+  // Center spindle hub
+  if (!isDucking) {
+    ctx.fillStyle = C_BEZEL;
+    ctx.fillRect(PLAYER_X + 8, Math.round(y) + 13, 8, 6);
+    ctx.fillStyle = C_BG;
+    ctx.fillRect(PLAYER_X + 10, Math.round(y) + 15, 4, 2);
+  }
 
-    case "TICK": {
-      if (state.phase !== "running") return state;
-      const { dt } = action;
-
-      // Player physics
-      let vy = state.playerVY + GRAVITY;
-      let py = state.playerY + vy;
-      if (py >= GROUND_Y - (state.isDucking ? DUCK_H : PLAYER_H)) {
-        py = GROUND_Y - (state.isDucking ? DUCK_H : PLAYER_H);
-        vy = 0;
-      }
-
-      // Speed ramp
-      const speed = Math.min(
-        SPEED_INIT + (state.score / OBSTACLES_TO_WIN) * (SPEED_MAX - SPEED_INIT),
-        SPEED_MAX
-      );
-
-      // Move obstacles
-      let obstacles = state.obstacles.map((o) => ({ ...o, x: o.x - speed * dt * 60 }));
-
-      // Collision detection (with 4px margin)
-      const ph = state.isDucking ? DUCK_H : PLAYER_H;
-      const hit = obstacles.some((o) => {
-        const oy = GROUND_Y - o.h;
-        return rectsOverlap(PLAYER_X + 4, py + 4, PLAYER_W - 8, ph - 8, o.x + 4, oy + 4, o.w - 8, o.h - 8);
-      });
-      if (hit) {
-        return { ...state, phase: "dead", playerY: py, playerVY: vy };
-      }
-
-      // Score cleared obstacles
-      const before = obstacles.filter((o) => o.x + o.w < PLAYER_X).length;
-      obstacles = obstacles.filter((o) => o.x + o.w >= PLAYER_X - 20);
-      const score = state.score + before;
-
-      // Spawn next obstacle
-      const last = obstacles[obstacles.length - 1];
-      const gap = 220 + Math.random() * 160;
-      if (!last || last.x < CANVAS_W - gap) {
-        obstacles = [...obstacles, makeObstacle(CANVAS_W + 60, speed)];
-      }
-
-      // Win?
-      if (score >= OBSTACLES_TO_WIN) {
-        return {
-          ...state,
-          phase: "won",
-          score,
-          playerY: py,
-          playerVY: 0,
-          obstacles,
-          speed,
-          frame: state.frame + 1,
-          countdown: 3,
-        };
-      }
-
-      return {
-        ...state,
-        playerY: py,
-        playerVY: vy,
-        obstacles,
-        score,
-        speed,
-        frame: state.frame + 1,
-        countdown: null,
-      };
-    }
-
-    default:
-      return state;
+  // Animated read/write tracks (feet)
+  ctx.fillStyle = C_GREEN;
+  if (strideTick % 2 === 0) {
+    ctx.fillRect(PLAYER_X + 2, Math.round(y) + h - 3, 7, 3);
+    ctx.fillRect(PLAYER_X + 15, Math.round(y) + h - 2, 7, 2);
+  } else {
+    ctx.fillRect(PLAYER_X + 2, Math.round(y) + h - 2, 7, 2);
+    ctx.fillRect(PLAYER_X + 15, Math.round(y) + h - 3, 7, 3);
   }
 }
 
-/* ============================================================
-   CANVAS RENDER (pure, no React, called every rAF)
-============================================================ */
-function renderFrame(ctx: CanvasRenderingContext2D, state: GameState) {
-  const { playerY, isDucking, obstacles, score, frame } = state;
+function drawObstacleSprite(ctx: CanvasRenderingContext2D, obs: Obstacle) {
+  const ox = Math.round(obs.x);
+  const oy = Math.round(obs.y);
 
-  // Background
+  if (obs.kind === "spike_low") {
+    // 1-bit pixel voltage spikes
+    ctx.fillStyle = C_AMBER;
+    const spikeCount = 3;
+    const sw = Math.floor(obs.w / spikeCount);
+    for (let i = 0; i < spikeCount; i++) {
+      const sx = ox + i * sw;
+      ctx.beginPath();
+      ctx.moveTo(sx, oy + obs.h);
+      ctx.lineTo(sx + sw / 2, oy);
+      ctx.lineTo(sx + sw, oy + obs.h);
+      ctx.closePath();
+      ctx.fill();
+    }
+    return;
+  }
+
+  if (obs.kind === "volt_mid") {
+    // Mid-height floating voltage bar + warning label
+    ctx.fillStyle = C_BG;
+    ctx.fillRect(ox, oy, obs.w, obs.h);
+    ctx.strokeStyle = C_AMBER;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(ox + 0.5, oy + 0.5, obs.w - 1, obs.h - 1);
+    ctx.fillStyle = C_AMBER;
+    ctx.font = "bold 9px monospace";
+    ctx.fillText("VOLT", ox + 4, oy + 12);
+    return;
+  }
+
+  // Bad Sector [ERR] or Corrupted Block
+  ctx.fillStyle = obs.kind === "corrupt_low" ? C_BEZEL : C_BG;
+  ctx.fillRect(ox, oy, obs.w, obs.h);
+  ctx.strokeStyle = C_AMBER;
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(ox + 0.5, oy + 0.5, obs.w - 1, obs.h - 1);
+
+  ctx.fillStyle = C_AMBER;
+  ctx.font = "bold 9px monospace";
+  const text = obs.kind === "err_low" ? "ERR" : "BAD";
+  ctx.fillText(text, ox + 4, oy + Math.floor(obs.h / 2) + 3);
+}
+
+function renderFrame(ctx: CanvasRenderingContext2D, engine: EngineState) {
   ctx.fillStyle = C_BG;
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-  // Ground line
+  // Data track horizon line
   ctx.strokeStyle = C_BEZEL;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(0, GROUND_Y);
-  ctx.lineTo(CANVAS_W, GROUND_Y);
+  ctx.moveTo(0, GROUND_Y + 0.5);
+  ctx.lineTo(CANVAS_W, GROUND_Y + 0.5);
   ctx.stroke();
 
-  // Ground tick marks (animated)
+  // Scrolling sector ticks along track
   ctx.fillStyle = C_BEZEL;
-  for (let i = 0; i < CANVAS_W; i += 20) {
-    const shift = (frame * 3) % 20;
-    ctx.fillRect(i - shift, GROUND_Y + 2, 8, 2);
-  }
-
-  // Player (pixel-art read-write head / floppy sprite)
-  const ph = isDucking ? DUCK_H : PLAYER_H;
-  const py = playerY;
-  ctx.fillStyle = C_AMBER;
-  // Body
-  ctx.fillRect(PLAYER_X, py, PLAYER_W, ph);
-  // Eye slot
-  ctx.fillStyle = C_BG;
-  ctx.fillRect(PLAYER_X + 4, py + 4, 10, 4);
-  // Foot blink
-  if (frame % 10 < 5) {
-    ctx.fillStyle = C_BEZEL;
-    ctx.fillRect(PLAYER_X, py + ph - 4, 10, 4);
-    ctx.fillRect(PLAYER_X + 14, py + ph - 4, 10, 4);
+  const tickSpacing = 24;
+  const offset = Math.floor(engine.distancePx) % tickSpacing;
+  for (let x = -offset; x < CANVAS_W; x += tickSpacing) {
+    ctx.fillRect(x, GROUND_Y + 4, 8, 2);
   }
 
   // Obstacles
-  ctx.font = "bold 10px monospace";
-  obstacles.forEach((o) => {
-    const oy = GROUND_Y - o.h;
-    ctx.fillStyle = C_BEZEL;
-    ctx.fillRect(o.x, oy, o.w, o.h);
-    ctx.fillStyle = C_AMBER;
-    // Render short label rotated into the block
-    ctx.save();
-    ctx.translate(o.x + o.w / 2, oy + o.h / 2);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(o.label.slice(0, 5), -18, 4);
-    ctx.restore();
-  });
+  for (const obs of engine.obstacles) {
+    drawObstacleSprite(ctx, obs);
+  }
 
-  // Progress bar (top of canvas)
-  const pct = Math.min(score / OBSTACLES_TO_WIN, 1);
-  const BAR_W = CANVAS_W - 20;
+  // Player sprite
+  const strideTick = Math.floor(engine.distancePx / 18);
+  drawPlayerSprite(ctx, engine.playerY, engine.isDucking, strideTick);
+
+  // Canvas-top 1-bit recovery bar
+  const pct = Math.min(engine.score / OBSTACLES_TO_WIN, 1);
   ctx.fillStyle = C_BEZEL;
-  ctx.fillRect(10, 8, BAR_W, 10);
+  ctx.fillRect(10, 8, CANVAS_W - 20, 6);
   ctx.fillStyle = C_GREEN;
-  ctx.fillRect(10, 8, BAR_W * pct, 10);
+  ctx.fillRect(10, 8, Math.round((CANVAS_W - 20) * pct), 6);
 }
 
-/* ============================================================
-   COMPONENT
-============================================================ */
 export default function SectorRunnerGame({
   onWin,
   onExit,
   playSfx,
   t,
 }: SectorRunnerProps) {
+  const prefersReduced = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
+
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [state, dispatch] = useReducer(reducer, undefined, initState);
-  const stateRef = useRef(state);
-  const rafRef = useRef<number>(0);
-  const lastRef = useRef<number>(0);
-  const [prefersReduced, setPrefersReduced] = useState(false);
+  const engineRef = useRef<EngineState>(createEngineState("idle"));
+  const rafRef = useRef<number | null>(null);
+  const lastTsRef = useRef<number>(0);
+  const exitBtnRef = useRef<HTMLButtonElement>(null);
+
+  const onWinRef = useRef(onWin);
+  const onExitRef = useRef(onExit);
+  const playSfxRef = useRef(playSfx);
 
   useEffect(() => {
-    stateRef.current = state;
-  }, [state]);
+    onWinRef.current = onWin;
+    onExitRef.current = onExit;
+    playSfxRef.current = playSfx;
+  }, [onWin, onExit, playSfx]);
 
-  // Check prefers-reduced-motion
+  const [hud, setHud] = useState<HudState>({
+    phase: "idle",
+    score: 0,
+    countdown: null,
+  });
+
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReduced(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    exitBtnRef.current?.focus();
   }, []);
 
-  // Win countdown ticker
-  useEffect(() => {
-    if (state.phase === "won" && state.countdown !== null && state.countdown > 0) {
-      const id = setTimeout(() => dispatch({ type: "WIN_TICK" }), 1000);
-      return () => clearTimeout(id);
-    }
-    if (state.phase === "won" && state.countdown === 0) {
-      playSfx("win");
-      onWin();
-    }
-  }, [state.phase, state.countdown, onWin, playSfx]);
-
-  // SFX triggers
-  const prevPhaseRef = useRef<GamePhase>("idle");
-  useEffect(() => {
-    if (state.phase === "dead" && prevPhaseRef.current === "running") {
-      playSfx("hit");
-    }
-    prevPhaseRef.current = state.phase;
-  }, [state.phase, playSfx]);
-
-  // Input handlers
-  const jump = useCallback(() => {
-    if (state.phase === "idle") { dispatch({ type: "START" }); return; }
-    if (state.phase === "dead") { dispatch({ type: "RETRY" }); return; }
-    dispatch({ type: "JUMP" });
-    if (state.phase === "running") playSfx("jump");
-  }, [state.phase, playSfx]);
-
-  const duckStart = useCallback(() => dispatch({ type: "DUCK_START" }), []);
-  const duckEnd   = useCallback(() => dispatch({ type: "DUCK_END" }), []);
-
-  // Keyboard
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); jump(); }
-      if (e.key === "ArrowDown") { e.preventDefault(); duckStart(); }
-      if (e.key === "Escape") { onExit(); }
-    };
-    const up = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown") duckEnd();
-    };
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-    };
-  }, [jump, duckStart, duckEnd, onExit]);
-
-  // Game loop
-  useEffect(() => {
-    if (prefersReduced) return; // No rAF when reduced-motion
-
-    const loop = (ts: number) => {
-      const dt = Math.min((ts - lastRef.current) / 16.67, 3); // cap at 3x frame
-      lastRef.current = ts;
-      dispatch({ type: "TICK", dt });
-
-      const ctx = canvasRef.current?.getContext("2d");
-      if (ctx) renderFrame(ctx, stateRef.current);
-      rafRef.current = requestAnimationFrame(loop);
-    };
-
-    rafRef.current = requestAnimationFrame((ts) => {
-      lastRef.current = ts;
-      rafRef.current = requestAnimationFrame(loop);
+  const syncHudFromEngine = useCallback(() => {
+    const e = engineRef.current;
+    setHud((prev) => {
+      if (
+        prev.phase === e.phase &&
+        prev.score === e.score &&
+        prev.countdown === e.countdown
+      ) {
+        return prev;
+      }
+      return { phase: e.phase, score: e.score, countdown: e.countdown };
     });
+  }, []);
 
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [prefersReduced]);
-
-  // Static render for reduced-motion (no animation loop)
-  useEffect(() => {
-    if (!prefersReduced) return;
+  const drawNow = useCallback(() => {
     const ctx = canvasRef.current?.getContext("2d");
-    if (ctx) renderFrame(ctx, state);
-  }, [prefersReduced, state]);
+    if (ctx) {
+      renderFrame(ctx, engineRef.current);
+    }
+  }, []);
 
-  const pct = Math.min(Math.round((state.score / OBSTACLES_TO_WIN) * 100), 100);
-  const barFilled = Math.round(pct / 10);
-  const barEmpty  = 10 - barFilled;
-  const progressBar = `[${"█".repeat(barFilled)}${"─".repeat(barEmpty)}] ${pct}%`;
+  // Draw initial idle frame
+  useEffect(() => {
+    drawNow();
+  }, [drawNow]);
+
+  // Countdown redirect loop once won
+  useEffect(() => {
+    if (hud.phase !== "won" || hud.countdown === null) return;
+    if (hud.countdown === 0) {
+      onWinRef.current();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const next = (engineRef.current.countdown ?? 1) - 1;
+      engineRef.current.countdown = next;
+      syncHudFromEngine();
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [hud.phase, hud.countdown, syncHudFromEngine]);
+
+  const startOrRetry = useCallback(() => {
+    engineRef.current = createEngineState("running");
+    syncHudFromEngine();
+    drawNow();
+  }, [drawNow, syncHudFromEngine]);
+
+  const jump = useCallback(() => {
+    const e = engineRef.current;
+    if (e.phase === "idle" || e.phase === "dead") {
+      startOrRetry();
+      return;
+    }
+    if (e.phase !== "running") return;
+
+    const currentHeight = e.isDucking ? DUCK_H : PLAYER_H;
+    const onGround = e.playerY >= GROUND_Y - currentHeight - 1;
+    if (onGround) {
+      e.isDucking = false;
+      e.playerY = GROUND_Y - PLAYER_H;
+      e.playerVY = JUMP_VEL;
+      playSfxRef.current("jump");
+    }
+  }, [startOrRetry]);
+
+  const setDuck = useCallback((ducking: boolean) => {
+    const e = engineRef.current;
+    if (e.phase !== "running") return;
+    if (e.isDucking === ducking) return;
+
+    const oldH = e.isDucking ? DUCK_H : PLAYER_H;
+    const newH = ducking ? DUCK_H : PLAYER_H;
+    if (e.playerY >= GROUND_Y - oldH - 1) {
+      e.playerY = GROUND_Y - newH;
+    }
+    e.isDucking = ducking;
+  }, []);
+
+  const handleAutoRepair = useCallback(() => {
+    const e = engineRef.current;
+    e.phase = "won";
+    e.score = OBSTACLES_TO_WIN;
+    e.countdown = 3;
+    playSfxRef.current("win");
+    syncHudFromEngine();
+    drawNow();
+  }, [drawNow, syncHudFromEngine]);
+
+  const handleStayInTerminal = useCallback(() => {
+    engineRef.current.countdown = null;
+    syncHudFromEngine();
+  }, [syncHudFromEngine]);
+
+  // Keyboard controls (prevent scroll on Space/Arrow keys while active)
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onExitRef.current();
+        return;
+      }
+      if (event.key === " " || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!event.repeat) jump();
+        return;
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setDuck(true);
+      }
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "ArrowDown") {
+        setDuck(false);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, [jump, setDuck]);
+
+  // 60fps delta-time rAF loop
+  useEffect(() => {
+    if (prefersReduced) return;
+
+    const step = (ts: number) => {
+      if (lastTsRef.current === 0) {
+        lastTsRef.current = ts;
+      }
+      const dt = Math.min(Math.max((ts - lastTsRef.current) / 16.6667, 0.1), 2.5);
+      lastTsRef.current = ts;
+
+      const e = engineRef.current;
+      if (e.phase === "running") {
+        const activeHeight = e.isDucking ? DUCK_H : PLAYER_H;
+        e.playerVY += GRAVITY * dt;
+        e.playerY += e.playerVY * dt;
+        if (e.playerY >= GROUND_Y - activeHeight) {
+          e.playerY = GROUND_Y - activeHeight;
+          e.playerVY = 0;
+        }
+
+        e.speed = Math.min(
+          SPEED_INIT + (e.score / OBSTACLES_TO_WIN) * (SPEED_MAX - SPEED_INIT),
+          SPEED_MAX
+        );
+        const moveX = e.speed * dt;
+        e.distancePx += moveX;
+
+        for (const obs of e.obstacles) {
+          obs.x -= moveX;
+          if (!obs.passed && obs.x + obs.w < PLAYER_X) {
+            obs.passed = true;
+            e.score += 1;
+          }
+        }
+
+        // Remove off-screen obstacles
+        e.obstacles = e.obstacles.filter((obs) => obs.x + obs.w >= -20);
+
+        // Spawn next obstacle with fair spacing (~1.2-1.6s cadence -> ~15-20s total)
+        const last = e.obstacles[e.obstacles.length - 1];
+        const minGap = 250 + (e.nextObstacleId % 3) * 45;
+        if (!last || last.x < CANVAS_W - minGap) {
+          e.obstacles.push(createObstacle(e.nextObstacleId, CANVAS_W + 40));
+          e.nextObstacleId += 1;
+        }
+
+        // Collision check (4px forgiving hitbox margin)
+        const hit = e.obstacles.some((obs) =>
+          rectsOverlap(
+            PLAYER_X + 4,
+            e.playerY + 3,
+            PLAYER_W - 8,
+            activeHeight - 6,
+            obs.x + 3,
+            obs.y + 3,
+            obs.w - 6,
+            obs.h - 6
+          )
+        );
+
+        if (hit) {
+          e.phase = "dead";
+          playSfxRef.current("hit");
+          syncHudFromEngine();
+        } else if (e.score >= OBSTACLES_TO_WIN) {
+          e.phase = "won";
+          e.score = OBSTACLES_TO_WIN;
+          e.countdown = 3;
+          playSfxRef.current("win");
+          syncHudFromEngine();
+        } else {
+          syncHudFromEngine();
+        }
+      }
+
+      drawNow();
+      rafRef.current = window.requestAnimationFrame(step);
+    };
+
+    lastTsRef.current = 0;
+    rafRef.current = window.requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [drawNow, prefersReduced, syncHudFromEngine]);
+
+  const pct = Math.min(Math.round((hud.score / OBSTACLES_TO_WIN) * 100), 100);
+  const filledBlocks = Math.round(pct / 10);
+  const emptyBlocks = 10 - filledBlocks;
+  const asciiBar = `[${"█".repeat(filledBlocks)}${"-".repeat(emptyBlocks)}] ${pct}%`;
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="REPAIR.EXE — Sector Runner Minigame"
-      style={OVERLAY}
+      aria-labelledby="sector-runner-title"
+      style={OVERLAY_STYLE}
     >
-      <div style={PANEL}>
-        {/* Header row */}
-        <div style={PANEL_HEADER}>
-          <span style={{ color: "var(--crt-green)" }}>A:\&gt; RUN REPAIR.EXE</span>
-          <button onClick={onExit} style={BTN_BEZEL} aria-label="Exit game">
+      <div style={PANEL_STYLE}>
+        {/* Header */}
+        <div style={HEADER_STYLE}>
+          <h2
+            id="sector-runner-title"
+            style={{
+              margin: 0,
+              fontSize: "0.95rem",
+              fontWeight: 700,
+              color: C_GREEN,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {t("sector_runner.title")}
+          </h2>
+          <button
+            ref={exitBtnRef}
+            type="button"
+            onClick={onExit}
+            style={EXIT_BTN_STYLE}
+            aria-label={t("sector_runner.exit_aria")}
+          >
             {t("sector_runner.exit")}
           </button>
         </div>
 
-        {/* Progress bar (accessible text) */}
+        {/* Live ASCII Recovery Progress Bar */}
         <div
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Boot sector recovery: ${pct} percent`}
-          style={{ marginBottom: "0.5rem", color: "var(--crt-green)", letterSpacing: "0.03em" }}
+          aria-label={`${t("sector_runner.progress_aria")} ${pct}%`}
+          style={{
+            marginBottom: "0.6rem",
+            color: C_GREEN,
+            fontSize: "0.875rem",
+            fontWeight: 700,
+            overflowWrap: "anywhere",
+          }}
         >
-          {t("sector_runner.recovering")} {progressBar}
+          {t("sector_runner.recovering")} {asciiBar}
         </div>
 
-        {/* Canvas */}
+        {/* 1-Bit Amber Canvas */}
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
           height={CANVAS_H}
-          onClick={jump}
-          aria-label="Game canvas — click or press Space/ArrowUp to jump"
+          onPointerDown={(event) => {
+            event.preventDefault();
+            jump();
+          }}
+          aria-label={t("sector_runner.canvas_aria")}
           style={{
             display: "block",
             width: "100%",
             maxWidth: `${CANVAS_W}px`,
+            height: "auto",
+            aspectRatio: `${CANVAS_W} / ${CANVAS_H}`,
             imageRendering: "pixelated",
             cursor: "pointer",
-            border: "1px solid var(--crt-bezel)",
+            border: `1px solid ${C_BEZEL}`,
+            borderRadius: 0,
+            touchAction: "manipulation",
           }}
         />
 
-        {/* Reduced-motion auto-repair */}
-        {prefersReduced && state.phase !== "won" && (
+        {/* Reduced-Motion One-Click Recovery */}
+        {prefersReduced && hud.phase !== "won" && (
           <div style={{ marginTop: "0.75rem" }}>
             <button
-              onClick={() => {
-                for (let i = 0; i < OBSTACLES_TO_WIN; i++) dispatch({ type: "TICK", dt: 1 });
-              }}
-              style={BTN_GREEN}
-              aria-label="Auto-repair sector without animation"
+              type="button"
+              onClick={handleAutoRepair}
+              style={GREEN_BTN_STYLE}
+              aria-label={t("sector_runner.autorepair_aria")}
             >
               {t("sector_runner.autorepair")}
             </button>
           </div>
         )}
 
-        {/* Game state overlays */}
-        {state.phase === "idle" && (
-          <p style={{ marginTop: "0.5rem", color: "var(--crt-bezel)" }}>
-            {t("game.jump")}
-          </p>
-        )}
-
-        {state.phase === "dead" && (
-          <p
-            role="alert"
-            style={{ marginTop: "0.5rem", color: "var(--crt-amber)" }}
+        {/* Phase-Specific Prompts */}
+        {hud.phase === "idle" && (
+          <div
+            style={{
+              marginTop: "0.75rem",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.5rem",
+            }}
           >
-            {t("sector_runner.retry")}
-          </p>
+            <p style={{ margin: 0, color: C_AMBER, fontSize: "0.85rem" }}>
+              {t("sector_runner.start_prompt")}
+            </p>
+            <button type="button" onClick={jump} style={AMBER_BTN_STYLE}>
+              {t("sector_runner.start_btn")}
+            </button>
+          </div>
         )}
 
-        {state.phase === "won" && state.countdown !== null && state.countdown > 0 && (
-          <div style={{ marginTop: "0.75rem" }}>
-            <p
-              role="status"
-              aria-live="polite"
-              style={{ color: "var(--crt-green)" }}
-            >
-              {t("sector_runner.win")} {state.countdown}...
-            </p>
+        {hud.phase === "dead" && (
+          <div
+            role="alert"
+            style={{
+              marginTop: "0.75rem",
+              border: `1px solid ${C_AMBER}`,
+              borderRadius: 0,
+              padding: "0.5rem 0.75rem",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.5rem",
+            }}
+          >
+            <span style={{ color: C_AMBER, fontWeight: 700, fontSize: "0.85rem" }}>
+              {t("sector_runner.retry")}
+            </span>
+            <button type="button" onClick={jump} style={AMBER_BTN_STYLE}>
+              {t("sector_runner.retry_btn")}
+            </button>
+          </div>
+        )}
+
+        {hud.phase === "won" && hud.countdown !== null && hud.countdown > 0 && (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              marginTop: "0.75rem",
+              border: `1px solid ${C_GREEN}`,
+              borderRadius: 0,
+              padding: "0.6rem 0.75rem",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.5rem",
+            }}
+          >
+            <span style={{ color: C_GREEN, fontWeight: 700, fontSize: "0.85rem" }}>
+              {t("sector_runner.win")} {hud.countdown}...
+            </span>
             <button
-              onClick={() => dispatch({ type: "CANCEL_WIN" })}
-              style={BTN_BEZEL}
-              aria-label="Stay in terminal instead of redirecting"
+              type="button"
+              onClick={handleStayInTerminal}
+              style={GREEN_BTN_STYLE}
+              aria-label={t("sector_runner.stay_aria")}
             >
               {t("sector_runner.stay")}
             </button>
           </div>
         )}
 
-        {state.phase === "won" && state.countdown === null && (
-          <p role="status" style={{ marginTop: "0.5rem", color: "var(--crt-green)" }}>
-            BOOT SECTOR RESTORED. ✓
+        {hud.phase === "won" && hud.countdown === null && (
+          <p
+            role="status"
+            style={{
+              margin: "0.75rem 0 0",
+              color: C_GREEN,
+              fontWeight: 700,
+              fontSize: "0.875rem",
+            }}
+          >
+            {t("sector_runner.restored_stay")}
           </p>
         )}
 
-        {/* Controls hint */}
-        {state.phase === "running" && (
-          <p style={{ marginTop: "0.5rem", color: "var(--crt-bezel)", fontSize: "0.85em" }}>
+        {/* Controls Footer (Desktop + Mobile Duck/Jump parity) */}
+        <div
+          style={{
+            marginTop: "0.75rem",
+            borderTop: `1px solid ${C_BEZEL}`,
+            paddingTop: "0.55rem",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "0.5rem",
+          }}
+        >
+          <p style={{ margin: 0, color: C_AMBER, fontSize: "0.8rem" }}>
             {t("game.jump")}
           </p>
-        )}
+          {hud.phase === "running" && (
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  jump();
+                }}
+                style={AMBER_BTN_STYLE}
+              >
+                {t("sector_runner.jump_btn")}
+              </button>
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  setDuck(true);
+                }}
+                onPointerUp={() => setDuck(false)}
+                onPointerLeave={() => setDuck(false)}
+                onPointerCancel={() => setDuck(false)}
+                style={AMBER_BTN_STYLE}
+              >
+                {t("sector_runner.duck_btn")}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-/* Styles */
-const OVERLAY: React.CSSProperties = {
+/* ============================================================
+   Strict FILE 04-C Styles (0px corners, 1px borders, >9:1 text)
+============================================================ */
+const OVERLAY_STYLE: React.CSSProperties = {
   position: "fixed",
   inset: 0,
-  background: "rgba(26,26,22,0.97)",
+  backgroundColor: "rgba(26, 26, 22, 0.96)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   zIndex: 50,
   overflowY: "auto",
+  padding: "0.75rem",
+  boxSizing: "border-box",
+};
+
+const PANEL_STYLE: React.CSSProperties = {
+  fontFamily: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+  fontVariantNumeric: "tabular-nums",
+  color: C_AMBER,
+  backgroundColor: C_BG,
+  border: `1px solid ${C_BEZEL}`,
+  borderRadius: 0,
   padding: "1rem",
-};
-
-const PANEL: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  color: "var(--crt-amber)",
-  border: "1px solid var(--crt-bezel)",
-  padding: "1.5rem",
-  maxWidth: "680px",
+  maxWidth: "660px",
   width: "100%",
-  background: "var(--crt-bg)",
+  boxSizing: "border-box",
+  overflowX: "hidden",
 };
 
-const PANEL_HEADER: React.CSSProperties = {
+const HEADER_STYLE: React.CSSProperties = {
   display: "flex",
   flexWrap: "wrap",
   alignItems: "center",
   justifyContent: "space-between",
   gap: "0.5rem",
+  borderBottom: `1px solid ${C_BEZEL}`,
+  paddingBottom: "0.6rem",
   marginBottom: "0.75rem",
 };
 
-const BTN_GREEN: React.CSSProperties = {
-  color: "var(--crt-green)",
-  border: "1px solid var(--crt-green)",
-  padding: "0.25rem 0.75rem",
-  background: "transparent",
-  fontFamily: "var(--font-mono)",
-  fontSize: "inherit",
+const EXIT_BTN_STYLE: React.CSSProperties = {
+  color: C_AMBER,
+  border: `1px solid ${C_AMBER}`,
+  borderRadius: 0,
+  backgroundColor: C_BG,
+  padding: "0.25rem 0.65rem",
+  fontFamily: "inherit",
+  fontSize: "0.85rem",
+  fontWeight: 700,
   cursor: "pointer",
 };
 
-const BTN_BEZEL: React.CSSProperties = {
-  color: "var(--crt-bezel)",
-  border: "1px solid var(--crt-bezel)",
-  padding: "0.25rem 0.75rem",
-  background: "transparent",
-  fontFamily: "var(--font-mono)",
-  fontSize: "inherit",
+const GREEN_BTN_STYLE: React.CSSProperties = {
+  color: C_GREEN,
+  border: `1px solid ${C_GREEN}`,
+  borderRadius: 0,
+  backgroundColor: C_BG,
+  padding: "0.3rem 0.7rem",
+  fontFamily: "inherit",
+  fontSize: "0.85rem",
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
+const AMBER_BTN_STYLE: React.CSSProperties = {
+  color: C_AMBER,
+  border: `1px solid ${C_AMBER}`,
+  borderRadius: 0,
+  backgroundColor: C_BG,
+  padding: "0.3rem 0.7rem",
+  fontFamily: "inherit",
+  fontSize: "0.85rem",
+  fontWeight: 700,
   cursor: "pointer",
 };

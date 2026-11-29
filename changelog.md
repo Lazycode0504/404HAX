@@ -140,3 +140,29 @@
   - `npx next build` (in `frontend/`) → exit code `0`, all 6 routes compiled (`/`, `/_not-found`, `/about`, `/archive`, `/m2-preview`, `/status`).
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 2 before proceeding to **Phase 3: `SectorRunnerGame.tsx` (`REPAIR.EXE`)** audit/refinement and verification.
+
+---
+
+## [2026-11-29 21:08 IST] — Phase 3 & Phase 4 (Member 2 — Minigame & Guestbook): `SectorRunnerGame.tsx` Rebuild, QA Audit & Handoff
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Completed **Phase 3** (`SectorRunnerGame.tsx` — `REPAIR.EXE`) and **Phase 4** (Final QA & Clean Handoff) on branch `feature/m2-minigame-guestbook` without modifying `/`, existing routes, or Member 1 / Member 3 files.
+- **Changes Made:**
+  - Rebuilt `frontend/src/components/SectorRunnerGame.tsx`:
+    - Fixed obstacle scoring bug where a single obstacle could increment score multiple frames; each obstacle now has a `passed` guard so 12 distinct obstacles (~15–20s run) reach 100%.
+    - Scaled all vertical physics (`GRAVITY`, `playerVY`, `playerY`) and horizontal scrolling by clamped frame `dt` for consistent 60fps–144Hz speed.
+    - Moved frame engine state into `engineRef` and synced React HUD state (`phase`, `score`, `countdown`) only when discrete values change, eliminating React render lag and stale `stateRef` frame draws.
+    - Stored `onWin`, `onExit`, `playSfx` in refs so inline callbacks from parent shells do not reset the 3-second countdown or rAF loop.
+    - Added all 4 in-theme obstacles (`[ERR]` bad sector, `##BAD##` corrupted block, low pixel `SPIKE`, and mid-height `VOLT` bar requiring ducking or well-timed jumping) and pixel-art 5.25" floppy runner sprite strictly in `#1a1a16`, `#ffcf7b`, `#666258`, `#9dff7a`.
+    - Fixed `[AUTO-REPAIR SECTOR]` under `prefers-reduced-motion` (using `useSyncExternalStore`, resolving `react-hooks/set-state-in-effect`) so it reliably sets `won`, triggers `playSfx('win')`, and starts the 3s countdown.
+    - Triggered `playSfx('win')` immediately upon reaching 100%, displaying `BOOT SECTOR RESTORED. MOUNTING HOME (/) IN 3...` with `[STAY IN TERMINAL]` cancel and calling `onWin()` when countdown hits `0`.
+    - Added 100% `t(key)` coverage, `>9:1` contrast on all text/buttons, sharp `0px` corners, mobile `[JUMP]`/`[DUCK]` parity alongside canvas tap and keyboard (`Space`/`ArrowUp`/`ArrowDown`/`Escape`).
+  - Updated `frontend/src/dev/Member2Preview.tsx` with all `sector_runner.*` fallback strings.
+  - Updated `changelog.md` with this Phase 3 & Phase 4 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (in `frontend/`) → exit code `0`, zero TypeScript errors.
+  - `npx eslint src/components/GuestbookPanel.tsx src/components/SectorRunnerGame.tsx src/dev/Member2Preview.tsx src/app/m2-preview/page.tsx` → exit code `0`, zero errors or warnings.
+  - `npx next build` (in `frontend/`) → exit code `0`, routes compiled: `/`, `/_not-found`, `/about`, `/archive`, `/m2-preview`, `/status`.
+  - Audited `GuestbookProps` and `SectorRunnerProps` exact contract compliance and extracted complete `t(key)` JSON list for Member 3.
+- **Open Decisions / Next Steps:**
+  - Branch `feature/m2-minigame-guestbook` is ready for Member 1 / team review and merge (no pushes made; `main` untouched).
+  - Remove `/m2-preview` (`frontend/src/dev/Member2Preview.tsx` and `frontend/src/app/m2-preview/page.tsx`) prior to final production submission if desired.
