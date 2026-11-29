@@ -373,3 +373,25 @@
   - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
 - **Open Decisions / Next Steps:**
   - Proceed to **Phase 5: Full End-to-End QA & Handoff Check**.
+
+---
+
+## [2026-11-30 03:10 IST] — Phase 5 (Layered Vector 404): Full End-to-End QA & Branch Verification
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Executed full end-to-end verification across `public/` -> broken link -> 3-layer 404 page (`BrokenMonitorBackdrop`, 8-bit chiptune audio, `SectorRunnerGame` + Final Gate + 10s countdown, permanent side-by-side square `GUESTBOOK.LOG`), confirmed `public/` and `server.js` untouched, and verified git branch isolation on `feature/m2-vector-runner-404`.
+- **Changes Made:**
+  - Logged Phase 5 QA results in `changelog.md`.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
+  - Headless Edge CDP E2E QA (`qa_p5.mjs` against `next start -p 3100`):
+    - `http://127.0.0.1:3100/` (`public/index.html`) -> HTTP `200`; clicked `/missing-sector` -> HTTP `404` (`ERR 404 // SECTOR CORRUPTED`); `[GO HOME NOW]` -> HTTP `200` (`/`).
+    - Desktop `1440x900`: `sideBySide: true`, square right panel `428x428`, `overflow: false`.
+    - Mobile `360x780`: `stacked: true`, `overflow: false`.
+    - Broken monitor SVG (`svgCount: 1`) + cursor-reactive background canvas (`bgChanged: true` after mousemove sweep).
+    - 8-bit audio toggle: `[♫ 8-BIT AUDIO: OFF]` -> `[♫ 8-BIT AUDIO: ON]` -> `[♫ 8-BIT AUDIO: OFF]` with zero errors.
+    - Guestbook isolation: typing `w`/`s` inside `#gb-message` kept runner idle (`runnerStillIdleDuringTyping: true`), posted entry persisted in `localStorage` (`hasPost: true`, `5 LOGS` badge).
+    - Runner controls & 10s countdown: `W`/`ArrowDown` ran cleanly (`scrollAfterArrow: 0`); `prefers-reduced-motion` `[AUTO-REPAIR]` verified `10s...` -> `9s...`, `[STAY HERE]` cancelled cleanly (`REDIRECT CANCELLED — SAFE TO STAY`), and `[GO HOME NOW]` returned to `/`.
+    - `consoleErrors: []`.
+  - `git status` & `git branch` confirmed `public/` and `server.js` completely untouched and nothing committed or pushed to `main`.
+- **Open Decisions / Next Steps:**
+  - Ready for user preview or explicit merge/push instruction when ready.
