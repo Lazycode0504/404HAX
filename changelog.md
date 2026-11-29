@@ -192,3 +192,19 @@
   - `npm run build` (`frontend/`) → exit code `0`, routes built: `/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/m2-preview`, `/status`.
 - **Open Decisions / Next Steps:**
   - Milestone 3 wiring inside `frontend/src/components/terminal/integrations.tsx` when ready to connect Member 2 & Member 3 implementations into `<InsertDisk404 />`.
+
+---
+
+## [2026-11-30 02:24 IST] — Phase 0 (Member 2 — Vector Runner 404): Fresh Branch Setup, Cleanup & `public/` Inspection
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Switched to feature branch `feature/m2-vector-runner-404` (from `63087c8`), stopped the previous `next dev` daemon, cleaned up leftover temporary harness/unused files from earlier runs while keeping everything in `public/` and `server.js` completely untouched, and inspected all files and links in `public/`.
+- **Changes Made:**
+  - Created & checked out branch `feature/m2-vector-runner-404` (no commits or pushes to `main`).
+  - Removed leftover unused files: `frontend/AGENTS.md`, `frontend/src/dev/Member2Harness.tsx`, `frontend/src/dev/Member2Preview.tsx`, `frontend/src/app/m2-preview/page.tsx`, `frontend/src/components/InsertDisk404.tsx`, `frontend/src/components/SecretFileModal.tsx`.
+  - Cleared stale `frontend/.next` cache and regenerated Next.js route types.
+  - Updated `changelog.md` with this Phase 0 entry.
+- **Verification / Checks Run:**
+  - `npx next typegen` & `npx tsc --noEmit` (`frontend/`) → exit code `0`, zero TypeScript errors.
+  - Inspected `server.js` and every file inside `public/` (`index.html`, `archive.html`, `status.html`, `about.html`, `404.html`, `style.css`, `terminal.js`, `icon.svg`, `_redirects`).
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 0 before proceeding to **Phase 1: Clean, Game-First Error Page Layout & Link Wiring**.
