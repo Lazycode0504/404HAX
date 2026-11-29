@@ -58,8 +58,8 @@ body::after {
     to bottom,
     transparent 0px,
     transparent 3px,
-    rgba(0, 0, 0, 0.18) 3px,
-    rgba(0, 0, 0, 0.18) 4px
+    rgba(26, 26, 22, 0.25) 3px,
+    rgba(26, 26, 22, 0.25) 4px
   );
   opacity: 0.07;
 }

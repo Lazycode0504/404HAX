@@ -35,7 +35,7 @@ export function TerminalShell({
         <Link
           href="/"
           className={styles.escapeBtn}
-          aria-label="Return to home — works without browser history"
+          aria-label="HOME / ESCAPE — Return to home"
         >
           ⌂ HOME / ESCAPE
         </Link>

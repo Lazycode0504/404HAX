@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { useClientPathname } from '@/hooks/useClientPathname';
 import {
   GuestbookPanel,
   SecretFileModal,
@@ -19,7 +19,7 @@ import {
 } from './TerminalStateContext';
 
 function InsertDisk404Inner() {
-  const pathname = usePathname() || '/';
+  const pathname = useClientPathname();
   const [bootDone, setBootDone] = useState(false);
   const { activeView, closeView, revealSecret } = useTerminalState();
 

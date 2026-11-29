@@ -61,7 +61,7 @@ export function TopStatusBar({ ledActive = false, onLedClick }: TopStatusBarProp
           className={styles.ctrl}
           onClick={toggleSfx}
           aria-pressed={sfxOn}
-          aria-label={`Sound effects ${sfxOn ? 'on' : 'off'} — click to toggle`}
+          aria-label={`SFX: ${sfxOn ? 'ON' : 'OFF'} — Sound effects ${sfxOn ? 'on' : 'off'}, click to toggle`}
         >
           [SFX: {sfxOn ? 'ON' : 'OFF'}]
         </button>
@@ -71,7 +71,7 @@ export function TopStatusBar({ ledActive = false, onLedClick }: TopStatusBarProp
           type="button"
           className={styles.ctrl}
           onClick={cycleLang}
-          aria-label={`Language: ${lang}. Click to cycle EN, HI, ES`}
+          aria-label={`LANG: ${lang} — Click to cycle EN, HI, ES`}
         >
           [LANG: {lang}]
         </button>

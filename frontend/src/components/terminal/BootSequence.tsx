@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { useClientPathname } from '@/hooks/useClientPathname';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { useFuzzyMatch } from './integrations';
 import styles from './BootSequence.module.css';
@@ -14,7 +14,7 @@ interface BootSequenceProps {
 const TOTAL_BOOT_MS = 800;
 
 export function BootSequence({ onDone }: BootSequenceProps) {
-  const pathname = usePathname() || '/';
+  const pathname = useClientPathname();
   const reducedMotion = useReducedMotion();
   const fuzzySuggestion = useFuzzyMatch(pathname);
   const doneCalledRef = useRef(false);

@@ -226,3 +226,24 @@
     - `/` -> `HTTP/1.1 200 OK`
 - **Open Decisions / Next Steps:**
   - Milestone 2 Member 1 tasks are complete; ready for Milestone 3 integration when Members 2 & 3 merge.
+
+---
+
+## [2026-11-29 23:30 IST] — Member 1 Final 10-Point Audit & Fixes
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Completed the 10-point Member 1 final audit on `feature/m1-terminal-shell-routing`, fixed all discovered issues (React #418 hydration mismatch on `/_not-found`, secondary `--bezel` text contrast, non-token scanline `rgba`, favicon `icon.svg`, and WCAG 2.5.3 Label-in-Name mismatches), and verified all 10 checks pass on a production build.
+- **Changes Made:**
+  - Created `frontend/src/hooks/useClientPathname.ts` (post-hydration pathname hook) and updated `InsertDisk404.tsx`, `BootSequence.tsx`, and `RecoveryLog.tsx` to prevent React #418 hydration mismatches when `/_not-found` prerendered HTML hydrates at arbitrary 404 URLs.
+  - Wrapped `<InsertDisk404 />` in `<Suspense>` inside `frontend/src/app/not-found.tsx`.
+  - Added `frontend/src/app/icon.svg` so favicon requests return `200` with zero 404 console noise.
+  - Updated `frontend/src/app/globals.css` scanlines to derive from `--bg` (`rgba(26, 26, 22, 0.25)`) and replaced `--bezel` (`2.87:1`) on readable secondary text/placeholders in `DirectoryTree.module.css`, `TerminalShell.module.css`, `ModalOverlay.module.css`, and `CommandLine.module.css` with `rgba(255, 207, 123, 0.78)`.
+  - Updated `aria-label` values in `TopStatusBar.tsx` and `TerminalShell.tsx` to include visible label text (fixing Lighthouse `label-content-name-mismatch`).
+- **Verification / Checks Run:**
+  - `npm.cmd test` (`frontend/`): `11 passed (11)` (`src/lib/commandParser.test.ts`).
+  - `npm.cmd run build` (`frontend/`): compiled in `2.2s`, TypeScript passed (`952ms`), exit code `0`.
+  - `curl.exe` against `next start -p 3000`: `/nope`, `/a/b/c`, `/missing-sector`, `/deep/lost/directory`, `/archve` -> `404`; `/`, `/archive`, `/status`, `/about`, `/icon.svg` -> `200`.
+  - Headless Edge CDP audit: `CONSOLE_ISSUES: []` on `/`, `/nope`, `/a/b/c`; `0` horizontal overflow and `HOME / ESCAPE` visible above fold at `360px`, `768px`, `1440px`; reduced-motion skips boot and stops cursor blink; keyboard-only flow (`ArrowDown`, `Enter`, `Escape`, `DIR /A`, `FOOBAR`, `CD HOME`) passed.
+  - Stub-swap simulation via `integrations.tsx` passed `tsc --noEmit` (reverted cleanly afterward).
+  - Lighthouse accessibility audit (`--ignore-status-code` on `http://localhost:3000/nope`): **Score 100**, `FAILED_AUDITS: []`.
+- **Open Decisions / Next Steps:**
+  - Ready for Milestone 3 merge with Members 2 & 3 by updating only `frontend/src/components/terminal/integrations.tsx`.

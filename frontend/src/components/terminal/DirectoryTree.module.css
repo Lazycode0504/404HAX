@@ -20,7 +20,7 @@
 .hint {
   font-size: 0.7rem;
   font-weight: 400;
-  color: var(--bezel);
+  color: rgba(255, 207, 123, 0.78);
   text-shadow: none;
 }
 
@@ -78,7 +78,7 @@
 
 .cmd {
   font-size: 0.72rem;
-  color: var(--bezel);
+  color: rgba(255, 207, 123, 0.78);
   text-shadow: none;
   white-space: nowrap;
 }

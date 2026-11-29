@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useClientPathname } from '@/hooks/useClientPathname';
 import styles from './RecoveryLog.module.css';
 
 interface RecoveryLogProps {
@@ -10,7 +10,7 @@ interface RecoveryLogProps {
 }
 
 export function RecoveryLog({ onClose }: RecoveryLogProps) {
-  const pathname = usePathname() || '/';
+  const pathname = useClientPathname();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {

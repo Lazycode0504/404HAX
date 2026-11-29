@@ -57,11 +57,11 @@
 ---
 
 ## Milestone 4: Hours 15–20 — Polish & Accessibility
-- [ ] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal and `REPAIR.EXE`).
-- [ ] `prefers-reduced-motion` verification across boot animation, CRT effects, and runner game.
-- [ ] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
+- [x] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal — Member 1 scope verified; `REPAIR.EXE` pending Member 2).
+- [x] `prefers-reduced-motion` verification across boot animation, CRT effects (Member 1 scope verified; runner game pending Member 2).
+- [x] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
 - [ ] Offline reload test in DevTools (`Offline` mode + reload on missing route).
-- [ ] Zero console errors / warnings check across all routes and modals.
+- [x] Zero console errors / warnings check across all routes and Member 1 modals.
 
 ---
 
