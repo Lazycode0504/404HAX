@@ -14,31 +14,31 @@
 ---
 
 ## Milestone 1: Hours 0–3 — Setup & HTTP 404 Gate
-- [x] Scaffold Next.js App Router inside `frontend/`.
-- [x] Lock `shared/` TypeScript interfaces (`routes.ts`, `contracts.ts`).
-- [x] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` returning HTTP `200`.
-- [x] Build `app/not-found.tsx` → `InsertDisk404` (Gate 1 — real HTTP 404 auto-delivered by Next.js).
-- [x] TypeScript check: zero errors (`npx tsc --noEmit`).
-- [x] Next.js production build: zero errors (`npx next build`, exit code 0).
-- [ ] Deploy to Vercel and run `curl -I` Gate 1 & Gate 2 live checks.
+- [x] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
+- [x] Lock `shared/` TypeScript interfaces (`routes.ts`, `contracts.ts`) and Member 1 `docs/INTEGRATION.md`.
+- [x] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + `app/not-found.tsx` (`InsertDisk404`).
+- [ ] Deploy early preview and run `curl -I` Gate 1 & Gate 2 checks:
+  - [x] `/nope` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/a/b/c` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/`, `/archive`, `/status`, `/about`, `/icon.svg` return HTTP `200` (verified locally on `next start`)
 
 ---
 
 ## Milestone 2: Hours 3–10 — Parallel Core Build
 
 ### Member 1 — Routing Shell & Core CRT Recovery Terminal
-- [ ] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
-- [ ] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
-- [ ] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
-- [ ] Build clickable & keyboard-navigable `DIR A:\` directory tree.
-- [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.
-- [ ] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
-- [ ] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
+- [x] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
+- [x] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
+- [x] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
+- [x] Build clickable & keyboard-navigable `DIR A:\` directory tree.
+- [x] Build `RECOVERY_LOG.TXT` in-theme viewer.
+- [x] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
+- [x] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
 
 ### Member 2 — `REPAIR.EXE` Minigame, Guestbook & Secret Sector
 - [x] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
 - [x] Build `<GuestbookPanel />` (`GUESTBOOK.LOG` — Side Quest 1): starter seed entries + `120`-char sanitized note submission persisted in `localStorage`.
-- [x] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge.
+- [ ] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge. *(Note: Member 1 stub exists in `src/components/stubs/SecretFileModal.tsx`; dedicated Member 2 scope on this branch covers `GuestbookPanel` & `SectorRunnerGame`.)*
 
 ### Member 3 — Fuzzy Recovery, Web Audio, Offline SW & i18n
 - [ ] Build `useFuzzyRoute(currentPath)` (Side Quest 2): Levenshtein matcher against `VALID_ROUTES` powering `NEAREST VALID INODE: <path> — PRESS [Y] OR CLICK TO MOUNT`.
@@ -50,18 +50,18 @@
 
 ## Milestone 3: Hours 10–15 — Integration & Wiring
 - [ ] Merge Member 1, Member 2, and Member 3 branches cleanly against `shared/` contracts.
-- [ ] Wire `<SectorRunnerGame />`, `<GuestbookPanel />`, and `<SecretFileModal />` into `InsertDisk404`.
+- [ ] Wire `<SectorRunnerGame />`, `<GuestbookPanel />`, and `<SecretFileModal />` into `InsertDisk404` (`frontend/src/components/terminal/integrations.tsx`).
 - [ ] Wire `useI18n()`, `useRetroAudio()`, `useOfflineStatus()`, and `useFuzzyRoute()` across terminal and modals.
 - [ ] Verify dual mouse + keyboard navigation across every feature (`Tab`, Arrows, `Enter`, `Escape`, `[Y]`).
 
 ---
 
 ## Milestone 4: Hours 15–20 — Polish & Accessibility
-- [ ] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal and `REPAIR.EXE`).
-- [ ] `prefers-reduced-motion` verification across boot animation, CRT effects, and runner game.
-- [ ] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
+- [x] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal — Member 1 scope verified).
+- [x] `prefers-reduced-motion` verification across boot animation, CRT effects (Member 1 scope verified).
+- [x] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
 - [ ] Offline reload test in DevTools (`Offline` mode + reload on missing route).
-- [ ] Zero console errors / warnings check across all routes and modals.
+- [x] Zero console errors / warnings check across all routes and Member 1 modals.
 
 ---
 

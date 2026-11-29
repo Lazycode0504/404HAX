@@ -1,10 +1,21 @@
-// src/app/not-found.tsx
-// GATE 1 CRITICAL: Next.js App Router automatically serves this with HTTP 404
-// for ANY unmatched route — single-segment (/nope) AND nested (/a/b/c).
-// DO NOT add a client-side redirect here. Never return 200.
+import { Suspense } from 'react';
+import { InsertDisk404 } from '@/components/terminal/InsertDisk404';
 
-import InsertDisk404 from "@/components/InsertDisk404";
-
+/**
+ * Next.js App Router not-found boundary.
+ * InsertDisk404 is a client component tree that calls usePathname()
+ * which requires a Suspense boundary during static prerender.
+ */
 export default function NotFound() {
-  return <InsertDisk404 />;
+  return (
+    <Suspense
+      fallback={
+        <main style={{ color: 'var(--amber)', background: 'var(--bg)', padding: '2rem', fontFamily: 'monospace' }}>
+          <p>A:\RECOVERY&gt; MOUNTING...</p>
+        </main>
+      }
+    >
+      <InsertDisk404 />
+    </Suspense>
+  );
 }

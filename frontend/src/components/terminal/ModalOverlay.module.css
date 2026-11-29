@@ -1,0 +1,45 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(26, 26, 22, 0.88);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--bg);
+  border: 2px solid var(--amber);
+  color: var(--amber);
+  min-width: 0;
+}
+
+.titleBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--bezel);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.escHint {
+  color: rgba(255, 207, 123, 0.78);
+  font-size: 0.7rem;
+  font-weight: 400;
+  text-shadow: none;
+}
+
+.body {
+  padding: 0.75rem;
+  min-width: 0;
+}

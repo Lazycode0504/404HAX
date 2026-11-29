@@ -1,102 +1,156 @@
-@import "tailwindcss";
-
 /* ============================================================
-   FILE 04-C: OLD COMPUTER — CRT Design System Tokens
-   Palette: #1a1a16 | #ffcf7b | #666258 | #9dff7a
+   INSERT DISK 404 — Global CRT Stylesheet
+   FILE 04-C: OLD COMPUTER
+   Palette: #1a1a16 bg · #ffcf7b amber · #666258 bezel · #9dff7a inode
+   Contrast: amber-on-bg ≈ 11.1:1 · inode-on-bg ≈ 13.0:1 (both WCAG AAA)
    ============================================================ */
 
+/* ── Tokens ──────────────────────────────────────────────── */
 :root {
-  --crt-bg:      #1a1a16;
-  --crt-amber:   #ffcf7b;
-  --crt-bezel:   #666258;
-  --crt-green:   #9dff7a;
-  --font-mono:   'IBM Plex Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --bg:    #1a1a16;
+  --amber: #ffcf7b;
+  --bezel: #666258;
+  --inode: #9dff7a;
+
+  --font:  var(--font-mono, 'IBM Plex Mono'), 'Courier New', 'Lucida Console', monospace;
+
+  /* phosphor glow */
+  --glow:  0 0 6px rgba(255, 207, 123, 0.45);
+  --glow-inode: 0 0 6px rgba(157, 255, 122, 0.45);
 }
 
-@theme inline {
-  --color-background: var(--crt-bg);
-  --color-foreground: var(--crt-amber);
-  --font-mono: var(--font-mono);
-}
-
+/* ── Reset ───────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
-}
-
-html, body {
-  background: var(--crt-bg);
-  color: var(--crt-amber);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  line-height: 1.5;
-  min-height: 100%;
   margin: 0;
   padding: 0;
-  /* Prevent horizontal overflow at 360px */
+}
+
+/* ── Base ────────────────────────────────────────────────── */
+html {
+  background: var(--bg);
+  color: var(--amber);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: none;      /* keep pixel-sharp for CRT feel */
+  font-variant-numeric: tabular-nums;
+  /* prevent horizontal scroll on mobile */
   overflow-x: hidden;
 }
 
-/* Tabular numbers everywhere */
-* {
-  font-variant-numeric: tabular-nums;
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  /* phosphor text glow on all body text */
+  text-shadow: var(--glow);
 }
 
-/* Focus outline: always visible, high-contrast */
+/* ── CRT Scanline Overlay ─────────────────────────────────
+   Fixed pseudo-element, never blocks clicks                */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(26, 26, 22, 0.25) 3px,
+    rgba(26, 26, 22, 0.25) 4px
+  );
+  opacity: 0.07;
+}
+
+/* ── Focus rings ─────────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid var(--crt-green);
+  outline: 2px solid var(--inode);
   outline-offset: 2px;
+  text-shadow: var(--glow-inode);
 }
 
-/* Remove default button/input styling */
-button, input, textarea {
+/* ── Typography helpers ──────────────────────────────────── */
+.amber  { color: var(--amber); text-shadow: var(--glow); }
+.inode  { color: var(--inode); text-shadow: var(--glow-inode); }
+.bezel  { color: var(--bezel); text-shadow: none; }
+
+/* prevent long paths from overflowing on small screens */
+.path-wrap {
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* ── Links ───────────────────────────────────────────────── */
+a {
+  color: var(--inode);
+  text-shadow: var(--glow-inode);
+  text-decoration: none;
+}
+a:hover, a:focus-visible {
+  color: var(--amber);
+  text-shadow: var(--glow);
+  text-decoration: underline;
+}
+
+/* ── Buttons ─────────────────────────────────────────────── */
+button {
+  background: transparent;
+  border: none;
   font-family: inherit;
   font-size: inherit;
   color: inherit;
-  background: transparent;
-  border: none;
   cursor: pointer;
+  text-shadow: inherit;
 }
 
-/* CRT scanline flicker — disabled under prefers-reduced-motion */
-@media (prefers-reduced-motion: no-preference) {
-  .crt-flicker {
-    animation: flicker 0.08s infinite alternate;
-  }
-}
-
-@keyframes flicker {
-  0%   { opacity: 1; }
-  100% { opacity: 0.97; }
-}
-
-/* Blinking cursor */
-@media (prefers-reduced-motion: no-preference) {
-  .blink {
-    animation: blink-anim 1s step-end infinite;
-  }
-}
-.blink-static {
-  /* visible but no animation for reduced-motion */
-  opacity: 1;
-}
-@keyframes blink-anim {
+/* ── Blinking block cursor ───────────────────────────────── */
+@keyframes blink-block {
   0%, 100% { opacity: 1; }
   50%       { opacity: 0; }
 }
+.cursor {
+  display: inline-block;
+  color: var(--amber);
+  text-shadow: var(--glow);
+  animation: blink-block 1s step-start infinite;
+  user-select: none;
+}
+.cursor::after {
+  content: '█';
+}
 
-/* Utility: amber text, green text, bezel text */
-.text-amber  { color: var(--crt-amber); }
-.text-green  { color: var(--crt-green); }
-.text-bezel  { color: var(--crt-bezel); }
-.bg-crt      { background: var(--crt-bg); }
+/* ── Blinking disk LED ───────────────────────────────────── */
+@keyframes led-pulse {
+  0%, 85%, 100% { opacity: 1; }
+  50%            { opacity: 0.15; }
+}
+.led-blink {
+  animation: led-pulse 1.6s ease-in-out infinite;
+}
 
-/* Border tokens */
-.border-amber { border-color: var(--crt-amber); }
-.border-green { border-color: var(--crt-green); }
-.border-bezel { border-color: var(--crt-bezel); }
+/* ── Boot-sequence reveal ────────────────────────────────── */
+@keyframes boot-reveal {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.boot-line {
+  animation: boot-reveal 0.1s ease-out forwards;
+}
 
-/* Word-wrap for long paths */
-.break-path {
-  overflow-wrap: anywhere;
-  word-break: break-all;
+/* ── Reduced-motion ──────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .cursor,
+  .led-blink,
+  .boot-line {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  /* collapse scanline overhead for accessibility */
+  body::after {
+    display: none;
+  }
 }
