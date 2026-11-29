@@ -1,30 +1,42 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import BrokenMonitorBackdrop from "@/components/BrokenMonitorBackdrop";
 import SectorRunnerGame from "@/components/SectorRunnerGame";
+import { useChiptuneAudio } from "@/hooks/useChiptuneAudio";
 import { translateM2 } from "@/lib/m2Strings";
 import styles from "./Vector404Page.module.css";
 
-function noopPlaySfx(_type: "jump" | "hit" | "win") {
-  // Audio hook wires in Phase 2 (useChiptuneAudio)
-}
-
 export default function Vector404Page() {
-  // Audio starts strictly muted OFF by default; Phase 2 replaces with useChiptuneAudio
-  const [audioOn, setAudioOn] = useState(false);
+  const {
+    audioEnabled,
+    toggleAudio,
+    playJump,
+    playHit,
+    playWin,
+    playClick,
+  } = useChiptuneAudio();
 
   const handleToggleAudio = useCallback(() => {
-    setAudioOn((prev) => !prev);
-  }, []);
+    toggleAudio();
+  }, [toggleAudio]);
+
+  const handleGameSfx = useCallback(
+    (type: "jump" | "hit" | "win") => {
+      if (type === "jump") playJump();
+      else if (type === "hit") playHit();
+      else if (type === "win") playWin();
+    },
+    [playHit, playJump, playWin]
+  );
 
   const handleWin = useCallback(() => {
     window.location.assign("/");
   }, []);
 
   const handleStay = useCallback(() => {
-    // Player opted to remain on the 404 page
-  }, []);
+    playClick();
+  }, [playClick]);
 
   return (
     <>
@@ -40,11 +52,11 @@ export default function Vector404Page() {
               <button
                 type="button"
                 onClick={handleToggleAudio}
-                aria-pressed={audioOn}
+                aria-pressed={audioEnabled}
                 aria-label={translateM2("error.audio_aria")}
-                className={`${styles.audioBtn} ${audioOn ? styles.audioBtnOn : ""}`}
+                className={`${styles.audioBtn} ${audioEnabled ? styles.audioBtnOn : ""}`}
               >
-                {audioOn
+                {audioEnabled
                   ? translateM2("error.audio_on")
                   : translateM2("error.audio_off")}
               </button>
@@ -69,7 +81,7 @@ export default function Vector404Page() {
               <SectorRunnerGame
                 onWin={handleWin}
                 onExit={handleStay}
-                playSfx={noopPlaySfx}
+                playSfx={handleGameSfx}
                 t={translateM2}
               />
 

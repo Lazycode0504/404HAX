@@ -322,3 +322,22 @@
     - `errors: []` (zero console or runtime errors).
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 1 before proceeding to **Phase 2: 8-Bit Chiptune Audio Engine (`useChiptuneAudio.ts`)**.
+
+---
+
+## [2026-11-30 03:06 IST] — Phase 2 (Layered Vector 404): 8-Bit Chiptune Audio Engine (`useChiptuneAudio.ts`)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented zero-dependency Web Audio API 8-bit chiptune loop + SFX synthesizer (`frontend/src/hooks/useChiptuneAudio.ts`) and wired `[♫ 8-BIT AUDIO: OFF / ON]` + `playJump` / `playHit` / `playWin` / `playClick` into `frontend/src/components/Vector404Page.tsx`. Kept `public/` and `server.js` untouched.
+- **Changes Made:**
+  - Created `frontend/src/hooks/useChiptuneAudio.ts` — 140 BPM look-ahead 32-step NES/GameBoy chiptune synthesizer (`square` melody lead, `triangle` bassline, filtered white-noise snare/hi-hat) + `playJump()`, `playSlide()`, `playHit()`, `playWin()`, `playClick()`, and `setMusicPaused()`. Strictly muted (`OFF`) on initial load, persists preference under `insert_disk_404_audio_pref`, and cleans up timers/`AudioContext` on unmount.
+  - Updated `frontend/src/components/Vector404Page.tsx` — connected `useChiptuneAudio()` to the header toggle and `<SectorRunnerGame />` `playSfx` prop.
+  - Updated `changelog.md` with this Phase 2 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
+  - Headless Edge CDP check (`qa_p2.mjs` on `next start -p 3100`):
+    - Initial load: `[♫ 8-BIT AUDIO: OFF]`, `aria-pressed="false"`.
+    - Click ON -> `[♫ 8-BIT AUDIO: ON]`, `aria-pressed="true"`, `localStorage` `'on'`.
+    - Click OFF -> `[♫ 8-BIT AUDIO: OFF]`, `aria-pressed="false"`, `localStorage` `'off'`.
+    - `errors: []` (zero console or Web Audio errors).
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 2 before proceeding to **Phase 3: Vector Parkour Runner + Final Winning Gate + 10s Redirect (`SectorRunnerGame.tsx`)**.
