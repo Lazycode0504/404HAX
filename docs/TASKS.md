@@ -1,0 +1,84 @@
+# TASKS.md — Insert Disk 404 (24-Hour Sprint Plan)
+
+> **Sprint Window:** 29 Nov 2026, 17:17 IST -> 30 Nov 2026, 17:17 IST
+> **Submission Window:** 30 Nov 2026, 05:17 IST -> 17:17 IST Sharp
+
+---
+
+## Milestone 0: Skeleton & Documentation (Current Phase)
+- [x] Initialize folder skeleton (`docs/`, `frontend/`, `backend/`, `shared/`).
+- [x] Author core `.md` specs (`PROJECT.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `TASKS.md`).
+- [x] Initialize `README.md`, `AGENTS.md`, and `changelog.md`.
+- [ ] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
+
+---
+
+## Milestone 1: Hours 0–3 — Setup & HTTP 404 Gate
+- [ ] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
+- [ ] Lock `shared/` TypeScript interfaces from [API_CONTRACT.md](./API_CONTRACT.md).
+- [ ] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
+- [ ] Deploy early preview and run `curl -I` Gate 1 & Gate 2 checks:
+  - [ ] `/nope` returns HTTP `404`
+  - [ ] `/a/b/c` returns HTTP `404`
+  - [ ] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200`
+
+---
+
+## Milestone 2: Hours 3–10 — Parallel Core Build
+
+### Member 1 — Routing Shell & Core CRT Recovery Terminal
+- [ ] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
+- [ ] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
+- [ ] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
+- [ ] Build clickable & keyboard-navigable `DIR A:\` directory tree.
+- [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.
+- [ ] Build interactive command prompt (`HELP`, `DIR`, `OPEN`, `CD`, `RUN`, `CLEAR`, plus `DIR /A`, `RECOVER`, `LANG <code>`).
+- [ ] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
+
+### Member 2 — `REPAIR.EXE` Minigame, Guestbook & Secret Sector
+- [ ] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
+- [ ] Build `<GuestbookPanel />` (`GUESTBOOK.LOG` — Side Quest 1): starter seed entries + `120`-char sanitized note submission persisted in `localStorage`.
+- [ ] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge.
+
+### Member 3 — Fuzzy Recovery, Web Audio, Offline SW & i18n
+- [ ] Build `useFuzzyRoute(currentPath)` (Side Quest 2): Levenshtein matcher against `VALID_ROUTES` powering `NEAREST VALID INODE: <path> — PRESS [Y] OR CLICK TO MOUNT`.
+- [ ] Build `useRetroAudio()` (Side Quest 3): zero-asset Web Audio API synthesis (`60Hz` hum, floppy creak/seek click, dial-up/PC-speaker beep, game SFX), strictly muted by default (`[SFX: OFF/ON]`).
+- [ ] Build Service Worker & `useOfflineStatus()` (Side Quest 4): precache app shell, CSS, JS, fonts, and 404 shell without breaking online HTTP `404` status; switch status bar to `DISK: LOCAL ONLY (OFFLINE)` when offline.
+- [ ] Build `useI18n()` & translation dictionaries (Side Quest 6): complete `EN`, `HI`, `ES` JSON dictionaries, `navigator.language` auto-detect, `[LANG: EN|HI|ES]` toggle, `LANG <code>` command.
+
+---
+
+## Milestone 3: Hours 10–15 — Integration & Wiring
+- [ ] Merge Member 1, Member 2, and Member 3 branches cleanly against `shared/` contracts.
+- [ ] Wire `<SectorRunnerGame />`, `<GuestbookPanel />`, and `<SecretFileModal />` into `InsertDisk404`.
+- [ ] Wire `useI18n()`, `useRetroAudio()`, `useOfflineStatus()`, and `useFuzzyRoute()` across terminal and modals.
+- [ ] Verify dual mouse + keyboard navigation across every feature (`Tab`, Arrows, `Enter`, `Escape`, `[Y]`).
+
+---
+
+## Milestone 4: Hours 15–20 — Polish & Accessibility
+- [ ] `360px` mobile layout audit (zero horizontal overflow, usable touch controls for terminal and `REPAIR.EXE`).
+- [ ] `prefers-reduced-motion` verification across boot animation, CRT effects, and runner game.
+- [ ] WCAG contrast audit (`>9:1` on primary amber `#ffcf7b` and green `#9dff7a` on `#1a1a16`).
+- [ ] Offline reload test in DevTools (`Offline` mode + reload on missing route).
+- [ ] Zero console errors / warnings check across all routes and modals.
+
+---
+
+## Milestone 5: Hours 20–24 — Live QA & Submission
+- [ ] Live Terminal QA:
+  - [ ] `curl -I https://your-url/this-does-not-exist` -> `HTTP/2 404` or `HTTP/1.1 404`
+  - [ ] `curl -I https://your-url/a/b/c` -> `HTTP/2 404` or `HTTP/1.1 404`
+- [ ] Live DevTools Network QA:
+  - [ ] Filter by `Doc` on 2 invented URLs -> Status `404`, zero console errors
+  - [ ] Verify `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return `200`
+- [ ] Live UX & A11y QA:
+  - [ ] Fresh-tab Home recovery (zero history)
+  - [ ] Keyboard-only Tab/Arrows/Enter flow
+  - [ ] Silent-by-default audio confirmed (`[SFX: OFF]` on load)
+  - [ ] All 3 languages (`EN`, `HI`, `ES`) verified
+  - [ ] Secret `SECTOR_00.SYS` verified via both command and 5x LED click
+  - [ ] `REPAIR.EXE` playable to 100% win & Home redirect
+  - [ ] `GUESTBOOK.LOG` persists sanitized note across reload
+- [ ] Update `docs/PROJECT.md` & `README.md` with honest AI tool disclosure and open-source asset credits.
+- [ ] Submit before **30 Nov 2026, 17:17 IST Sharp**.
