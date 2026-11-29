@@ -2,8 +2,16 @@
 // src/components/GuestbookPanel.tsx — GUESTBOOK.LOG (Side Quest 1)
 // Member 2 component. DO NOT modify prop interface.
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { GuestbookEntry, GuestbookProps } from "@/lib/contracts";
+
+export type { GuestbookProps };
 
 const STORAGE_KEY = "insert_disk_404_guestbook";
 const MAX_MSG = 120;
@@ -16,7 +24,8 @@ const SEED_ENTRIES: GuestbookEntry[] = [
     timestamp: "1989-04-07 03:14",
     callsign: "V0YAG3R",
     pathLostOn: "/transmission/deep",
-    message: "Followed a link from a BBS. No way back. Leaving this note in case anyone finds it.",
+    message:
+      "Followed a link from a BBS. No way back. Leaving this note in case anyone finds it.",
     isSeed: true,
   },
   {
@@ -24,7 +33,8 @@ const SEED_ENTRIES: GuestbookEntry[] = [
     timestamp: "1991-11-02 22:07",
     callsign: "GHOST486",
     pathLostOn: "/archive/files",
-    message: "Drive B failed mid-transfer. Lost 640K of work. If you read this — back up your disks.",
+    message:
+      "Drive B failed mid-transfer. Lost 640K of work. If you read this — back up your disks.",
     isSeed: true,
   },
   {
@@ -32,7 +42,8 @@ const SEED_ENTRIES: GuestbookEntry[] = [
     timestamp: "1993-08-15 14:55",
     callsign: "PIXELWRAITH",
     pathLostOn: "/docs/manual",
-    message: "The manual said it was at /docs/manual. It was not. The manual lied.",
+    message:
+      "The manual said it was at /docs/manual. It was not. The manual lied.",
     isSeed: true,
   },
   {
@@ -40,38 +51,116 @@ const SEED_ENTRIES: GuestbookEntry[] = [
     timestamp: "1995-01-01 00:01",
     callsign: "ANON",
     pathLostOn: "/nope",
-    message: "Happy new year. Got here by accident. Sector seems stable. Leaving before it isn't.",
+    message:
+      "Happy new year. Got here by accident. Sector seems stable. Leaving before it isn't.",
     isSeed: true,
   },
 ];
 
-function loadEntries(): GuestbookEntry[] {
+// External store cache so useSyncExternalStore gets a referentially stable snapshot
+let cachedRaw: string | null | undefined = undefined;
+let cachedEntries: GuestbookEntry[] = SEED_ENTRIES;
+const listeners = new Set<() => void>();
+
+function sanitizePlainText(value: string): string {
+  // Strip control characters and angle brackets; React JSX escapes remaining text safely
+  return value.replace(/[\u0000-\u001F\u007F<>]/g, "").trim();
+}
+
+function sanitizeCallsign(value: string): string {
+  return value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, MAX_CALLSIGN);
+}
+
+function isValidEntry(item: unknown): item is GuestbookEntry {
+  if (!item || typeof item !== "object") return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.timestamp === "string" &&
+    typeof candidate.callsign === "string" &&
+    typeof candidate.message === "string"
+  );
+}
+
+function readEntriesFromStorage(): GuestbookEntry[] {
+  if (typeof window === "undefined") return SEED_ENTRIES;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return SEED_ENTRIES;
-    const parsed = JSON.parse(raw) as GuestbookEntry[];
-    // Merge seeds if missing
-    const ids = new Set(parsed.map((e) => e.id));
-    const seeds = SEED_ENTRIES.filter((s) => !ids.has(s.id));
-    return [...seeds, ...parsed];
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw === cachedRaw) return cachedEntries;
+
+    cachedRaw = raw;
+    if (!raw) {
+      cachedEntries = SEED_ENTRIES;
+      return cachedEntries;
+    }
+
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      cachedEntries = SEED_ENTRIES;
+      return cachedEntries;
+    }
+
+    const userEntries = parsed.filter(isValidEntry).map((entry) => ({
+      id: entry.id,
+      timestamp: sanitizePlainText(entry.timestamp).slice(0, 16),
+      callsign: sanitizeCallsign(entry.callsign) || "ANON",
+      message: sanitizePlainText(entry.message).slice(0, MAX_MSG),
+      pathLostOn:
+        typeof entry.pathLostOn === "string"
+          ? sanitizePlainText(entry.pathLostOn).slice(0, 80)
+          : undefined,
+      isSeed: Boolean(entry.isSeed),
+    }));
+
+    const seenIds = new Set(userEntries.map((entry) => entry.id));
+    const missingSeeds = SEED_ENTRIES.filter((seed) => !seenIds.has(seed.id));
+    cachedEntries = [...missingSeeds, ...userEntries];
+    return cachedEntries;
   } catch {
-    return SEED_ENTRIES;
+    cachedRaw = undefined;
+    cachedEntries = SEED_ENTRIES;
+    return cachedEntries;
   }
 }
 
-function saveEntries(entries: GuestbookEntry[]) {
-  try {
-    // Only persist non-seed entries to keep storage lean
-    const toSave = entries.filter((e) => !e.isSeed);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
-  } catch {
-    // localStorage quota — fail silently
+function subscribeGuestbook(callback: () => void): () => void {
+  listeners.add(callback);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY || event.key === null) {
+      cachedRaw = undefined;
+      callback();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
   }
+  return () => {
+    listeners.delete(callback);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
 }
 
-function sanitize(str: string): string {
-  // Plain-text only: strip any angle brackets / HTML entities
-  return str.replace(/[<>&"'`]/g, "").trim();
+function notifyGuestbookListeners() {
+  cachedRaw = undefined;
+  listeners.forEach((listener) => listener());
+}
+
+function appendEntryToStorage(entry: GuestbookEntry) {
+  if (typeof window === "undefined") return;
+  try {
+    const current = readEntriesFromStorage();
+    const userOnly = [...current.filter((e) => !e.isSeed), entry];
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(userOnly));
+  } catch {
+    // Handle quota or storage disabled gracefully
+  }
+  notifyGuestbookListeners();
+}
+
+function getServerSnapshot(): GuestbookEntry[] {
+  return SEED_ENTRIES;
 }
 
 function nowTimestamp(): string {
@@ -80,255 +169,373 @@ function nowTimestamp(): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-export default function GuestbookPanel({ onClose, playClick, t }: GuestbookProps) {
-  const [entries, setEntries] = useState<GuestbookEntry[]>([]);
+export default function GuestbookPanel({
+  onClose,
+  playClick,
+  t,
+}: GuestbookProps) {
+  const entries = useSyncExternalStore(
+    subscribeGuestbook,
+    readEntriesFromStorage,
+    getServerSnapshot
+  );
+
   const [callsign, setCallsign] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
+
   const closeRef = useRef<HTMLButtonElement>(null);
+  const logContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setEntries(loadEntries());
-    // Focus close button for keyboard users
     closeRef.current?.focus();
   }, []);
 
-  // Escape key
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { playClick(); onClose(); }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        playClick();
+        onClose();
+      }
     };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onClose, playClick]);
 
-  // Cooldown ticker
   useEffect(() => {
     if (cooldown <= 0) return;
-    const id = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(id);
+    const timer = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  const handleSubmit = useCallback(() => {
-    if (cooldown > 0) return;
-    const cleanMsg = sanitize(message);
-    if (!cleanMsg) { setError(t("guestbook.error_empty")); return; }
-    setError("");
+  useEffect(() => {
+    if (logContainerRef.current) {
+      logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+    }
+  }, [entries.length]);
 
-    const cleanSign = sanitize(callsign)
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "")
-      .slice(0, MAX_CALLSIGN) || "ANON";
-
-    const entry: GuestbookEntry = {
-      id: `user-${Date.now()}`,
-      timestamp: nowTimestamp(),
-      callsign: cleanSign,
-      pathLostOn: typeof window !== "undefined" ? window.location.pathname : undefined,
-      message: cleanMsg.slice(0, MAX_MSG),
-    };
-
-    const updated = [...entries, entry];
-    setEntries(updated);
-    saveEntries(updated);
-    setMessage("");
-    setCallsign("");
-    setCooldown(COOLDOWN_S);
+  const handleClose = useCallback(() => {
     playClick();
-  }, [cooldown, message, callsign, entries, playClick, t]);
+    onClose();
+  }, [onClose, playClick]);
+
+  const handleSubmit = useCallback(
+    (event?: React.FormEvent) => {
+      event?.preventDefault();
+      if (cooldown > 0) return;
+
+      const cleanMessage = sanitizePlainText(message).slice(0, MAX_MSG);
+      if (!cleanMessage) {
+        setError(t("guestbook.error_empty"));
+        return;
+      }
+
+      setError("");
+      const cleanCallsign = sanitizeCallsign(callsign) || "ANON";
+
+      const newEntry: GuestbookEntry = {
+        id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: nowTimestamp(),
+        callsign: cleanCallsign,
+        pathLostOn:
+          typeof window !== "undefined" ? window.location.pathname : undefined,
+        message: cleanMessage,
+      };
+
+      appendEntryToStorage(newEntry);
+      setMessage("");
+      setCallsign("");
+      setCooldown(COOLDOWN_S);
+      playClick();
+    },
+    [cooldown, message, callsign, playClick, t]
+  );
 
   return (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={t("guestbook.title")}
-      style={OVERLAY}
+      aria-labelledby="guestbook-dialog-title"
+      style={OVERLAY_STYLE}
     >
-      <div style={PANEL} onKeyDown={(e) => { if (e.key === "Escape") { playClick(); onClose(); } }}>
-        {/* Title */}
-        <div style={PANEL_HEADER}>
-          <span style={{ color: "var(--crt-green)" }}>═══ {t("guestbook.title")} ═══</span>
+      <div style={PANEL_STYLE}>
+        {/* Header */}
+        <div style={HEADER_STYLE}>
+          <h2
+            id="guestbook-dialog-title"
+            style={{
+              margin: 0,
+              fontSize: "0.95rem",
+              fontWeight: 700,
+              color: "#9dff7a",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {t("guestbook.title")}
+          </h2>
           <button
             ref={closeRef}
-            onClick={() => { playClick(); onClose(); }}
-            style={BTN_GREEN}
-            aria-label="Close guestbook"
+            type="button"
+            onClick={handleClose}
+            style={CLOSE_BTN_STYLE}
+            aria-label={t("guestbook.close_aria")}
           >
             {t("guestbook.close")}
           </button>
         </div>
 
-        {/* Entry list */}
+        {/* Log entries */}
         <div
+          ref={logContainerRef}
           role="log"
-          aria-label="Guestbook entries"
+          aria-label={t("guestbook.entries_aria")}
           aria-live="polite"
-          style={{ maxHeight: "14rem", overflowY: "auto", marginBottom: "1rem" }}
+          style={LOG_LIST_STYLE}
         >
-          {entries.map((e) => (
-            <div
-              key={e.id}
-              style={{
-                borderBottom: "1px solid var(--crt-bezel)",
-                padding: "0.4rem 0",
-                lineHeight: 1.5,
-              }}
-            >
-              <span style={{ color: "var(--crt-bezel)" }}>{e.timestamp}</span>
+          {entries.map((entry) => (
+            <div key={entry.id} style={LOG_ROW_STYLE}>
+              <span style={{ color: "#ffcf7b" }}>{entry.timestamp}</span>
               {"  "}
-              <span style={{ color: "var(--crt-green)" }}>[{e.callsign}]</span>
-              {"  "}
-              <span
-                style={{ color: "var(--crt-amber)", overflowWrap: "anywhere" }}
-              >
-                &ldquo;{e.message}&rdquo;
+              <span style={{ color: "#9dff7a", fontWeight: 700 }}>
+                [{entry.callsign}]
               </span>
-              {e.pathLostOn && (
-                <span style={{ color: "var(--crt-bezel)", fontSize: "0.8em" }}>
-                  {" "}@{e.pathLostOn}
-                </span>
-              )}
+              {"  "}
+              <span style={{ color: "#ffcf7b" }}>
+                &quot;{entry.message}&quot;
+              </span>
             </div>
           ))}
         </div>
 
-        {/* Input form */}
-        <div>
-          {/* Callsign */}
-          <label
-            htmlFor="gb-callsign"
-            style={{ display: "block", color: "var(--crt-bezel)", marginBottom: "0.2rem" }}
-          >
-            {t("guestbook.callsign_label")}
-          </label>
-          <input
-            id="gb-callsign"
-            type="text"
-            value={callsign}
-            maxLength={MAX_CALLSIGN}
-            onChange={(e) =>
-              setCallsign(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, MAX_CALLSIGN))
-            }
-            placeholder="ANON"
-            aria-label="Callsign (optional)"
-            style={INPUT_STYLE}
-          />
+        {/* Append form */}
+        <form onSubmit={handleSubmit} noValidate>
+          <div style={{ marginBottom: "0.75rem" }}>
+            <label htmlFor="gb-callsign" style={LABEL_STYLE}>
+              {t("guestbook.callsign_label")}
+            </label>
+            <input
+              id="gb-callsign"
+              type="text"
+              value={callsign}
+              maxLength={MAX_CALLSIGN}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setCallsign(sanitizeCallsign(e.target.value))}
+              placeholder={t("guestbook.callsign_placeholder")}
+              aria-label={t("guestbook.callsign_aria")}
+              style={INPUT_STYLE}
+            />
+          </div>
 
-          {/* Message */}
-          <label
-            htmlFor="gb-message"
-            style={{ display: "block", color: "var(--crt-bezel)", margin: "0.75rem 0 0.2rem" }}
-          >
-            {t("guestbook.message_label")}
-          </label>
-          <textarea
-            id="gb-message"
-            rows={3}
-            value={message}
-            maxLength={MAX_MSG}
-            onChange={(e) => { setMessage(e.target.value.slice(0, MAX_MSG)); setError(""); }}
-            placeholder={t("guestbook.placeholder_msg")}
-            aria-label="Message, max 120 characters"
-            aria-describedby="gb-counter"
-            style={{ ...INPUT_STYLE, resize: "vertical", width: "100%" }}
-          />
-          <p id="gb-counter" style={{ color: "var(--crt-bezel)", fontSize: "0.8em", textAlign: "right" }}>
-            {message.length}/{MAX_MSG}
-          </p>
+          <div style={{ marginBottom: "0.75rem" }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                gap: "0.5rem",
+                flexWrap: "wrap",
+                marginBottom: "0.25rem",
+              }}
+            >
+              <label htmlFor="gb-message" style={{ ...LABEL_STYLE, marginBottom: 0 }}>
+                {t("guestbook.message_label")}
+              </label>
+              <span
+                id="gb-counter"
+                aria-live="polite"
+                style={{
+                  color: message.length >= MAX_MSG ? "#9dff7a" : "#ffcf7b",
+                  fontSize: "0.8rem",
+                }}
+              >
+                {message.length}/{MAX_MSG}
+              </span>
+            </div>
+            <textarea
+              id="gb-message"
+              rows={3}
+              value={message}
+              maxLength={MAX_MSG}
+              onChange={(e) => {
+                setMessage(e.target.value.slice(0, MAX_MSG));
+                if (error) setError("");
+              }}
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              placeholder={t("guestbook.placeholder_msg")}
+              aria-label={t("guestbook.message_aria")}
+              aria-describedby="gb-counter"
+              style={{ ...INPUT_STYLE, resize: "vertical" }}
+            />
+          </div>
 
-          {/* Error */}
           {error && (
-            <p role="alert" style={{ color: "var(--crt-amber)", marginBottom: "0.5rem" }}>
+            <p
+              role="alert"
+              style={{
+                margin: "0 0 0.75rem",
+                padding: "0.35rem 0.5rem",
+                border: "1px solid #ffcf7b",
+                borderRadius: 0,
+                color: "#ffcf7b",
+                fontSize: "0.85rem",
+              }}
+            >
               {error}
             </p>
           )}
 
-          {/* Submit / cooldown */}
-          {cooldown > 0 ? (
-            <p
-              aria-live="polite"
-              aria-label={`Submit cooldown: ${cooldown} seconds remaining`}
-              style={{ color: "var(--crt-bezel)" }}
-            >
-              {t("guestbook.cooldown")} {cooldown}s
-            </p>
-          ) : (
-            <button
-              onClick={handleSubmit}
-              disabled={cooldown > 0}
-              style={BTN_AMBER}
-              aria-label="Sign the guestbook"
-            >
-              {t("guestbook.submit")}
-            </button>
-          )}
-        </div>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.5rem",
+            }}
+          >
+            {cooldown > 0 ? (
+              <p
+                role="status"
+                aria-live="polite"
+                style={{
+                  margin: 0,
+                  color: "#9dff7a",
+                  border: "1px solid #666258",
+                  borderRadius: 0,
+                  padding: "0.35rem 0.65rem",
+                  fontSize: "0.85rem",
+                }}
+              >
+                {t("guestbook.cooldown")} {cooldown}s
+              </p>
+            ) : (
+              <button
+                type="submit"
+                style={SUBMIT_BTN_STYLE}
+                aria-label={t("guestbook.submit_aria")}
+              >
+                {t("guestbook.submit")}
+              </button>
+            )}
+
+            <span style={{ color: "#ffcf7b", fontSize: "0.78rem" }}>
+              {t("guestbook.esc_hint")}
+            </span>
+          </div>
+        </form>
       </div>
     </div>
   );
 }
 
-/* Styles */
-const OVERLAY: React.CSSProperties = {
+/* ============================================================
+   Strict FILE 04-C Styles (0px corners, 1px borders, >9:1 text)
+============================================================ */
+const OVERLAY_STYLE: React.CSSProperties = {
   position: "fixed",
   inset: 0,
-  background: "rgba(26,26,22,0.97)",
+  backgroundColor: "rgba(26, 26, 22, 0.96)",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
   zIndex: 50,
   overflowY: "auto",
+  padding: "0.75rem",
+  boxSizing: "border-box",
+};
+
+const PANEL_STYLE: React.CSSProperties = {
+  fontFamily: "'IBM Plex Mono', 'JetBrains Mono', monospace",
+  fontVariantNumeric: "tabular-nums",
+  color: "#ffcf7b",
+  backgroundColor: "#1a1a16",
+  border: "1px solid #666258",
+  borderRadius: 0,
   padding: "1rem",
-};
-
-const PANEL: React.CSSProperties = {
-  fontFamily: "var(--font-mono)",
-  color: "var(--crt-amber)",
-  border: "1px solid var(--crt-bezel)",
-  padding: "1.5rem",
-  maxWidth: "60ch",
+  maxWidth: "68ch",
   width: "100%",
-  background: "var(--crt-bg)",
+  boxSizing: "border-box",
+  overflowX: "hidden",
 };
 
-const PANEL_HEADER: React.CSSProperties = {
+const HEADER_STYLE: React.CSSProperties = {
   display: "flex",
   flexWrap: "wrap",
   alignItems: "center",
   justifyContent: "space-between",
   gap: "0.5rem",
+  borderBottom: "1px solid #666258",
+  paddingBottom: "0.65rem",
+  marginBottom: "0.85rem",
+};
+
+const LOG_LIST_STYLE: React.CSSProperties = {
+  maxHeight: "14rem",
+  overflowY: "auto",
+  border: "1px solid #666258",
+  borderRadius: 0,
+  padding: "0.5rem 0.65rem",
   marginBottom: "1rem",
+  backgroundColor: "#1a1a16",
+};
+
+const LOG_ROW_STYLE: React.CSSProperties = {
+  borderBottom: "1px solid #666258",
+  padding: "0.45rem 0",
+  lineHeight: 1.5,
+  fontSize: "0.85rem",
+  overflowWrap: "anywhere",
+  wordBreak: "break-word",
+};
+
+const LABEL_STYLE: React.CSSProperties = {
+  display: "block",
+  color: "#ffcf7b",
+  fontSize: "0.82rem",
+  marginBottom: "0.25rem",
 };
 
 const INPUT_STYLE: React.CSSProperties = {
   display: "block",
-  background: "transparent",
-  border: "1px solid var(--crt-bezel)",
-  color: "var(--crt-amber)",
-  fontFamily: "var(--font-mono)",
-  fontSize: "inherit",
-  padding: "0.3rem 0.5rem",
   width: "100%",
-  outline: "none",
+  boxSizing: "border-box",
+  backgroundColor: "#1a1a16",
+  border: "1px solid #666258",
+  borderRadius: 0,
+  color: "#ffcf7b",
+  fontFamily: "inherit",
+  fontSize: "0.875rem",
+  padding: "0.4rem 0.55rem",
 };
 
-const BTN_GREEN: React.CSSProperties = {
-  color: "var(--crt-green)",
-  border: "1px solid var(--crt-green)",
-  padding: "0.25rem 0.75rem",
-  background: "transparent",
-  fontFamily: "var(--font-mono)",
-  fontSize: "inherit",
+const CLOSE_BTN_STYLE: React.CSSProperties = {
+  color: "#9dff7a",
+  border: "1px solid #9dff7a",
+  borderRadius: 0,
+  backgroundColor: "#1a1a16",
+  padding: "0.25rem 0.65rem",
+  fontFamily: "inherit",
+  fontSize: "0.85rem",
+  fontWeight: 700,
   cursor: "pointer",
 };
 
-const BTN_AMBER: React.CSSProperties = {
-  color: "var(--crt-amber)",
-  border: "1px solid var(--crt-amber)",
-  padding: "0.25rem 0.75rem",
-  background: "transparent",
-  fontFamily: "var(--font-mono)",
-  fontSize: "inherit",
+const SUBMIT_BTN_STYLE: React.CSSProperties = {
+  color: "#ffcf7b",
+  border: "1px solid #ffcf7b",
+  borderRadius: 0,
+  backgroundColor: "#1a1a16",
+  padding: "0.35rem 0.75rem",
+  fontFamily: "inherit",
+  fontSize: "0.875rem",
+  fontWeight: 700,
   cursor: "pointer",
 };

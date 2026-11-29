@@ -119,3 +119,24 @@
   - `npx next build` (in `frontend/`) → exit code `0`; routes compiled: `/`, `/_not-found`, `/about`, `/archive`, `/m2-preview`, `/status`.
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 1 before proceeding to **Phase 2: `GuestbookPanel.tsx` (`GUESTBOOK.LOG`)** audit/refinement and verification at `360px` and `1440px`.
+
+---
+
+## [2026-11-29 21:04 IST] — Phase 2 (Member 2 — Minigame & Guestbook): `GuestbookPanel.tsx` Refinement & Verification
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Audited and refined `frontend/src/components/GuestbookPanel.tsx` (`GUESTBOOK.LOG`) and updated `frontend/src/dev/Member2Preview.tsx` translation stubs to satisfy every Phase 2 and `DESIGN_SYSTEM.md` requirement without changing `GuestbookProps` or touching `/`, existing routes, or Member 1 / Member 3 files.
+- **Changes Made:**
+  - Refined `frontend/src/components/GuestbookPanel.tsx`:
+    - Replaced `useEffect`-based `setEntries` with `useSyncExternalStore` + cached `localStorage` snapshot (`insert_disk_404_guestbook`) with strict schema validation and safe JSON/quota error handling (resolving `react-hooks/set-state-in-effect` and SSR hydration risk).
+    - Kept 4 atmospheric late-1980s seed entries and fixed-width `YYYY-MM-DD HH:MM  [CALLSIGN]  "message"` display format.
+    - Enforced optional 12-char alphanumeric auto-uppercased callsign (`ANON` default), required 120-char plain-text message with live `0/120` counter, XSS-safe plain-text sanitization, and 5-second submit cooldown countdown.
+    - Fixed duplicate `Escape` handler so `playClick()` and `onClose()` fire exactly once.
+    - Restored `:focus-visible` accessibility on inputs, ensured `>9:1` contrast (`#ffcf7b` / `#9dff7a` on `#1a1a16`) with `#666258` reserved strictly for borders/dividers, sharp `0px` corners, `360px` zero-overflow wrapping, and 100% `t(key)` coverage across visible and `aria-*` labels.
+  - Updated `frontend/src/dev/Member2Preview.tsx` with the complete `guestbook.*` English fallback strings.
+  - Updated `changelog.md` with this Phase 2 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (in `frontend/`) → exit code `0`, zero TypeScript errors.
+  - `npx eslint src/components/GuestbookPanel.tsx src/dev/Member2Preview.tsx src/app/m2-preview/page.tsx` → exit code `0`, zero errors or warnings.
+  - `npx next build` (in `frontend/`) → exit code `0`, all 6 routes compiled (`/`, `/_not-found`, `/about`, `/archive`, `/m2-preview`, `/status`).
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 2 before proceeding to **Phase 3: `SectorRunnerGame.tsx` (`REPAIR.EXE`)** audit/refinement and verification.
