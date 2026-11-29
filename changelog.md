@@ -188,3 +188,20 @@
 - **Open Decisions / Next Steps:**
   - Phase 5: Build interactive `CommandPrompt` parser sharing `ENTRIES` and `useTerminalState`.
   - Phase 6: Build full `RECOVERY_LOG.TXT` inline viewer.
+
+---
+
+## [2026-11-29 22:58 IST] — Phase 5: Live CommandLine, Pure commandParser & Vitest Unit Tests
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented the pure `parseCommand` parser sharing `ENTRIES`, the `CommandLine` component with `A:\RECOVERY>` prompt, 50-line `aria-live="polite"` output history, command-history `ArrowUp`/`ArrowDown` cycling, `16px` mobile input font size, `playBeep()` error feedback, and Vitest unit tests.
+- **Changes Made:**
+  - Extracted shared `ENTRIES` (`DirectoryEntry[]`) into `frontend/src/config/entries.ts` and re-exported from `DirectoryTree.tsx`.
+  - Created `frontend/src/lib/commandParser.ts` — pure `parseCommand(input, ctx)` supporting `HELP`, `DIR`, `DIR /A`, `OPEN <GUESTBOOK|LOG|SECTOR_00>`, `CD <HOME|ARCHIVE|STATUS|ABOUT>`, `RUN REPAIR`, `CLEAR`, `RECOVER`, `LANG <EN|HI|ES>`, empty input, and unknown-command fallback (`"Unknown command. Click any file above or type HELP."`).
+  - Created `frontend/src/components/terminal/CommandLine.tsx` & `CommandLine.module.css` — `<input aria-label="Command input">` with `font-size: 16px`, blinking `.cursor`, 50-line `aria-live="polite"` scrollable history, `ArrowUp`/`ArrowDown` history cycling, and `e.stopPropagation()` to isolate input from global/directory shortcuts.
+  - Updated `frontend/src/components/terminal/TerminalShell.tsx` (`commandSlot` prop) and `frontend/src/components/terminal/NotFoundTerminal.tsx` (wired `<CommandLine />`).
+  - Added `vitest` devDependency, `frontend/vitest.config.ts`, `"test": "vitest run"` in `frontend/package.json`, and `frontend/src/lib/commandParser.test.ts` (11 test cases).
+- **Verification / Checks Run:**
+  - `npm.cmd test` inside `frontend/`: `11 passed (11)` in `src/lib/commandParser.test.ts` (`252ms`).
+  - `npm.cmd run build` inside `frontend/`: compiled in `2.2s`, TypeScript passed (`953ms`), exit code `0`.
+- **Open Decisions / Next Steps:**
+  - Phase 6: Build full `RECOVERY_LOG.TXT` inline viewer.

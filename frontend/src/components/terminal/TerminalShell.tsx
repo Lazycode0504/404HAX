@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, type ReactNode, type KeyboardEvent } from 'react';
+import { useState, useCallback, type ReactNode } from 'react';
 import Link from 'next/link';
 import { TopStatusBar } from './TopStatusBar';
 import styles from './TerminalShell.module.css';
@@ -8,16 +8,17 @@ import styles from './TerminalShell.module.css';
 interface TerminalShellProps {
   missingPath?: string;
   onRevealSecret?: () => void;
+  commandSlot?: ReactNode;
   children: ReactNode;
 }
 
 export function TerminalShell({
   missingPath,
   onRevealSecret,
+  commandSlot,
   children,
 }: TerminalShellProps) {
   const [ledCount, setLedCount] = useState(0);
-  const [cmdInput, setCmdInput] = useState('');
 
   const handleLedClick = useCallback(() => {
     setLedCount((n) => {
@@ -30,13 +31,6 @@ export function TerminalShell({
       return next;
     });
   }, [onRevealSecret]);
-
-  function handleCmdKey(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter') {
-      // Member 1 terminal handler wired later
-      setCmdInput('');
-    }
-  }
 
   return (
     <div className={styles.bezel} role="main" aria-label="Disk recovery terminal">
@@ -60,28 +54,10 @@ export function TerminalShell({
       </div>
 
       {/* ── Main screen content area ── */}
-      <div className={styles.screen}>
-        {children}
-      </div>
+      <div className={styles.screen}>{children}</div>
 
-      {/* ── Command input row ── */}
-      <div className={styles.cmdRow} role="region" aria-label="Terminal command input">
-        <span className={styles.prompt} aria-hidden="true">C:\&gt;</span>
-        <input
-          type="text"
-          className={styles.cmdInput}
-          value={cmdInput}
-          onChange={(e) => setCmdInput(e.target.value)}
-          onKeyDown={handleCmdKey}
-          aria-label="Terminal command input — type HELP for available commands"
-          placeholder="TYPE A COMMAND"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-        />
-        <span className="cursor" aria-hidden="true" />
-      </div>
+      {/* ── Command input region ── */}
+      {commandSlot}
     </div>
   );
 }

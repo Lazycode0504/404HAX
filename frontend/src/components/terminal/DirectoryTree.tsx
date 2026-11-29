@@ -2,63 +2,11 @@
 
 import { useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { VALID_ROUTES } from '@/config/routes';
-import { useTerminalState, type ActiveView } from './TerminalStateContext';
+import { ENTRIES, type DirectoryEntry, type EntryKind } from '@/config/entries';
+import { useTerminalState } from './TerminalStateContext';
 import styles from './DirectoryTree.module.css';
 
-export type EntryKind = 'DIR' | 'EXE' | 'LOG' | 'TXT' | 'SYS';
-
-export interface DirectoryEntry {
-  id: string;
-  kind: EntryKind;
-  name: string;
-  path?: string;
-  command: string;
-  hidden?: boolean;
-  view?: Exclude<ActiveView, 'none'>;
-}
-
-const DIR_ENTRIES: DirectoryEntry[] = VALID_ROUTES.map((route) => ({
-  id: `dir-${route.label.toLowerCase()}`,
-  kind: 'DIR',
-  name: route.label,
-  path: route.path,
-  command: `CD ${route.label}`,
-}));
-
-const STATIC_ENTRIES: DirectoryEntry[] = [
-  {
-    id: 'exe-repair',
-    kind: 'EXE',
-    name: 'REPAIR.EXE',
-    command: 'RUN REPAIR',
-    view: 'repair',
-  },
-  {
-    id: 'log-guestbook',
-    kind: 'LOG',
-    name: 'GUESTBOOK.LOG',
-    command: 'OPEN GUESTBOOK',
-    view: 'guestbook',
-  },
-  {
-    id: 'txt-recovery-log',
-    kind: 'TXT',
-    name: 'RECOVERY_LOG.TXT',
-    command: 'OPEN LOG',
-    view: 'recovery_log',
-  },
-  {
-    id: 'sys-sector-00',
-    kind: 'SYS',
-    name: 'SECTOR_00.SYS',
-    command: 'DIR /A',
-    hidden: true,
-    view: 'secret',
-  },
-];
-
-export const ENTRIES: DirectoryEntry[] = [...DIR_ENTRIES, ...STATIC_ENTRIES];
+export { ENTRIES, type DirectoryEntry, type EntryKind };
 
 export function DirectoryTree() {
   const { secretRevealed, openView } = useTerminalState();

@@ -9,6 +9,7 @@ import {
 import { TerminalShell } from './TerminalShell';
 import { BootSequence } from './BootSequence';
 import { DirectoryTree } from './DirectoryTree';
+import { CommandLine } from './CommandLine';
 import { ModalOverlay } from './ModalOverlay';
 import {
   TerminalStateProvider,
@@ -87,6 +88,7 @@ function NotFoundTerminalInner({ missingPath }: NotFoundTerminalProps) {
     <TerminalShell
       missingPath={missingPath}
       onRevealSecret={() => revealSecret(true)}
+      commandSlot={<CommandLine />}
     >
       <BootSequence onDone={handleBootDone} />
 
