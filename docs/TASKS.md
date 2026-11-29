@@ -9,26 +9,26 @@
 - [x] Initialize folder skeleton (`docs/`, `frontend/`, `backend/`, `shared/`).
 - [x] Author core `.md` specs (`PROJECT.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `TASKS.md`).
 - [x] Initialize `README.md`, `AGENTS.md`, and `changelog.md`.
-- [ ] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
+- [x] **Decision Gate:** Confirm stack option (`Option A: Next.js App Router on Vercel` vs `Option B: Static Vite + Server/Edge 404 Config`) before writing code.
 
 ---
 
 ## Milestone 1: Hours 0–3 — Setup & HTTP 404 Gate
-- [ ] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
+- [x] Scaffold chosen stack inside `frontend/`, `backend/`, and `shared/`.
 - [ ] Lock `shared/` TypeScript interfaces from [API_CONTRACT.md](./API_CONTRACT.md).
-- [ ] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
+- [x] Build ultra-minimal `/` homepage + `/archive`, `/status`, `/about` + placeholder `Insert Disk 404` page.
 - [ ] Deploy early preview and run `curl -I` Gate 1 & Gate 2 checks:
-  - [ ] `/nope` returns HTTP `404`
-  - [ ] `/a/b/c` returns HTTP `404`
-  - [ ] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200`
+  - [x] `/nope` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/a/b/c` returns HTTP `404` (verified locally on `next start`)
+  - [x] `/`, `/archive`, `/status`, `/about`, CSS, JS, fonts, favicon return HTTP `200` (routes verified locally on `next start`)
 
 ---
 
 ## Milestone 2: Hours 3–10 — Parallel Core Build
 
 ### Member 1 — Routing Shell & Core CRT Recovery Terminal
-- [ ] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
-- [ ] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
+- [x] Build lightweight homepage (`/`) with valid route links and broken test links (`/nope`, `/archve`, `/deep/missing/sector`).
+- [x] Build lightweight `/archive`, `/status`, `/about` pages returning HTTP `200`.
 - [ ] Build `0.8s` CRT boot/read error sequence (respecting `prefers-reduced-motion`).
 - [ ] Build clickable & keyboard-navigable `DIR A:\` directory tree.
 - [ ] Build `RECOVERY_LOG.TXT` in-theme viewer.

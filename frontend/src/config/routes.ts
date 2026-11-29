@@ -1,12 +1,13 @@
-export interface SiteRoute {
-  path: string;
-  dirName: string;
-  labelKey: string;
-}
+export const VALID_ROUTES = [
+  { path: '/', label: 'HOME', kind: 'dir' },
+  { path: '/archive', label: 'ARCHIVE', kind: 'dir' },
+  { path: '/status', label: 'STATUS', kind: 'dir' },
+  { path: '/about', label: 'ABOUT', kind: 'dir' },
+] as const;
 
-export const VALID_ROUTES: SiteRoute[] = [
-  { path: '/', dirName: 'HOME', labelKey: 'nav.home' },
-  { path: '/archive', dirName: 'ARCHIVE', labelKey: 'nav.archive' },
-  { path: '/status', dirName: 'STATUS', labelKey: 'nav.status' },
-  { path: '/about', dirName: 'ABOUT', labelKey: 'nav.about' },
-];
+export type SiteRoute = (typeof VALID_ROUTES)[number];
+
+export function isValidRoute(path: string): boolean {
+  const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+  return VALID_ROUTES.some((route) => route.path === normalized);
+}

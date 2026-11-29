@@ -83,3 +83,29 @@
 - **Open Decisions / Next Steps:**
   - Build Member 1 terminal shell UI inside `frontend/src/components/terminal/` and wire to `frontend/src/app/not-found.tsx` and valid routes.
   - Set Vercel Root Directory to `frontend` (or configure monorepo root) when deploying preview.
+
+---
+
+## [2026-11-29 21:51 IST] — Phase 1: Containment Gate #1 (Real HTTP 404 & Minimal Routes)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented Phase 1 minimal routing shell, `VALID_ROUTES` + `isValidRoute`, ultra-minimal valid endpoints, and App Router `not-found.tsx`, then verified genuine HTTP `404` vs `200` status codes against a production `next start` server.
+- **Changes Made:**
+  - Updated `frontend/src/config/routes.ts` to export typed `VALID_ROUTES` (`{ path, label, kind }` with `as const`), `SiteRoute`, and `isValidRoute(path: string): boolean`.
+  - Updated `frontend/src/app/page.tsx` with minimal header, 2-line description, valid route links (`/archive`, `/status`, `/about`), and `"Test the 404"` section (`/missing-sector`, `/deep/lost/directory`, `/archve`).
+  - Updated `frontend/src/app/archive/page.tsx`, `frontend/src/app/status/page.tsx`, and `frontend/src/app/about/page.tsx` with header, 2-line description, and `Back to Home` link.
+  - Updated `frontend/src/app/not-found.tsx` to minimal `"404"` placeholder.
+  - Skipped `public/_redirects` (not deploying on Netlify).
+- **Verification / Checks Run:**
+  - `npm.cmd run build` inside `frontend/`: compiled in `2.1s`, TypeScript passed, generated `/`, `/_not-found`, `/about`, `/archive`, `/status`.
+  - `next start -p 3000` + `curl.exe -sS -I`:
+    - `/nope` -> `HTTP/1.1 404 Not Found`
+    - `/a/b/c` -> `HTTP/1.1 404 Not Found`
+    - `/missing-sector` -> `HTTP/1.1 404 Not Found`
+    - `/deep/lost/directory` -> `HTTP/1.1 404 Not Found`
+    - `/archve` -> `HTTP/1.1 404 Not Found`
+    - `/` -> `HTTP/1.1 200 OK`
+    - `/archive` -> `HTTP/1.1 200 OK`
+    - `/status` -> `HTTP/1.1 200 OK`
+    - `/about` -> `HTTP/1.1 200 OK`
+- **Open Decisions / Next Steps:**
+  - Proceed to building the Member 1 amber-phosphor CRT recovery terminal UI in `frontend/src/components/terminal/` and wiring into `frontend/src/app/not-found.tsx`.
