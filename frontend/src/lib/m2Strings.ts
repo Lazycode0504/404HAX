@@ -2,13 +2,17 @@
 // Complete Member 2 UI strings dictionary (EN defaults) for easy Member 3 i18n integration.
 
 export const M2_EN_STRINGS: Record<string, string> = {
-  "error.header": "ERR 404 // LOST SECTOR",
+  "error.header": "ERR 404 // SECTOR CORRUPTED",
   "error.return_home": "[RETURN HOME]",
   "error.return_home_aria": "Return to homepage",
+  "error.audio_off": "[♫ 8-BIT AUDIO: OFF]",
+  "error.audio_on": "[♫ 8-BIT AUDIO: ON]",
+  "error.audio_aria": "Toggle 8-bit chiptune background music and sound effects",
   "error.stage_aria": "Sector recovery parkour game",
   "error.controls_legend": "[W / ↑] JUMP   •   [S / ↓] LEAN DOWN",
-  "error.guestbook_btn": "[GUESTBOOK.LOG]",
-  "error.guestbook_open_aria": "Open Guestbook of the Lost",
+  "error.guestbook_aria": "Guestbook of the Lost",
+  "error.guestbook_signal": "● LIVE SIGNAL // GUESTBOOK.LOG",
+  "error.guestbook_slot_msg": "LIVE SQUARE CHAT PANEL CONNECTS IN PHASE 4",
 
   "runner.progress_aria": "Sector recovery progress",
   "runner.recovery_prefix": "RECOVERY:",

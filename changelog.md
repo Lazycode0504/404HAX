@@ -302,3 +302,23 @@
   - Inspected `frontend/package.json` (`next@^16.4.6`, `react@^19.3.1`, `typescript@^7.0.2`, `vitest@^5.1.2`) and `frontend/src/` layout.
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 0 before starting **Phase 1: `BrokenMonitorBackdrop.tsx` & Side-by-Side Split Layout (`Vector404Page.tsx`)**.
+
+---
+
+## [2026-11-30 03:03 IST] — Phase 1 (Layered Vector 404): `BrokenMonitorBackdrop.tsx` & Side-by-Side Split Layout
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented Layer 0 (broken CRT monitor SVG cracks, glass specular highlights, dead-pixel clusters, scanlines with `pointer-events: none`), Layer 1 (full-viewport cursor-reactive retro code `<canvas>`), and Layer 2 (compact top bar with `ERR 404 // SECTOR CORRUPTED`, `[RETURN HOME]`, `[♫ 8-BIT AUDIO: OFF / ON]` slot, plus `>= 960px` 65%/35% side-by-side split stacking cleanly on `360px` mobile). Kept `public/` and `server.js` completely untouched.
+- **Changes Made:**
+  - Created `frontend/src/components/BrokenMonitorBackdrop.tsx` — SVG broken CRT glass fracture overlay (`z-index: 0`) + 52 drifting monospace fragments (`z-index: 1`) with `window` `mousemove`/`touchmove` repulsion, digit scrambling, `#666258` -> `#ffcf7b`/`#9dff7a` color shift, and `prefers-reduced-motion` static fallback.
+  - Created `frontend/src/components/Vector404Page.module.css` — `z-index: 10` workspace, `rgba(26, 26, 22, 0.88)` + `backdrop-filter: blur(2px)` panels, sharp `0px` corners, `1px` `#666258` borders, `>= 960px` 65fr/35fr split grid with `aspect-ratio: 1 / 1` square right panel, and pulsing `●` signal animation.
+  - Updated `frontend/src/components/Vector404Page.tsx` and `frontend/src/lib/m2Strings.ts` — wired `BrokenMonitorBackdrop`, `[♫ 8-BIT AUDIO: OFF / ON]` slot, `<SectorRunnerGame />` left pane, and right square `GUESTBOOK.LOG` companion slot for Phase 4.
+  - Updated `changelog.md` with this Phase 1 entry.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`), `npm test` (`11 passed`), `npm run build` (`exit 0`).
+  - Headless Edge CDP check (`qa_p1.mjs` on `next start -p 3100`):
+    - Background canvas pixel hash changed after mouse sweep (`bgChanged: true`), `backdropSvgCount: 1`, `canvasCount: 2`.
+    - `1440x900` side-by-side layout (`sideBySide: true`, square right pane `428x428`, `overflow: false`).
+    - `360x780` stacked mobile layout (`stacked: true`, `overflow: false`).
+    - `errors: []` (zero console or runtime errors).
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 1 before proceeding to **Phase 2: 8-Bit Chiptune Audio Engine (`useChiptuneAudio.ts`)**.
