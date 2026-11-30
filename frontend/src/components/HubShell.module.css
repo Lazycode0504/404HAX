@@ -1,0 +1,453 @@
+/* HubShell.module.css — Enlarged Double-Bezel CRT Starting Hub & Static Subpages */
+
+.stage {
+  position: relative;
+  z-index: 10;
+  min-block-size: 100dvh;
+  inline-size: 100%;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 207, 123, 0.06), transparent 62%),
+    #0f0f0c;
+  color: #ffcf7b;
+  font-family: "IBM Plex Mono", "JetBrains Mono", "Courier New", monospace;
+  font-size: 16px;
+  line-height: 1.48;
+  text-shadow: 0 0 6px rgba(255, 207, 123, 0.36);
+  padding: clamp(12px, 2.5vw, 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+
+.screen {
+  position: relative;
+  width: min(94vw, 1140px);
+  min-height: 76vh;
+  margin: 0 auto;
+  background: #1a1a16;
+  border: 3px solid #666258;
+  border-radius: 6px;
+  padding: clamp(20px, 3.5vw, 38px);
+  box-shadow:
+    0 0 0 2px #0f0f0c,
+    0 0 0 4px #666258,
+    0 0 54px rgba(255, 207, 123, 0.14),
+    inset 0 0 72px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: hub-poweron 0.4s ease-out;
+}
+
+@keyframes hub-poweron {
+  from {
+    transform: scaleY(0.03);
+    opacity: 0.45;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 207, 123, 0.06) 0 1px,
+    transparent 1px 3px
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.52));
+  pointer-events: none;
+  z-index: 5;
+}
+
+.cornerLink {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 14px;
+  height: 14px;
+  background: #666258;
+  opacity: 0.35;
+  z-index: 6;
+}
+
+.cornerLink:hover,
+.cornerLink:focus-visible {
+  opacity: 1;
+  background: #9dff7a;
+}
+
+.bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  border: 2px solid #666258;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 8px 14px;
+  font-size: 0.95rem;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.led {
+  color: #9dff7a;
+  animation: hub-blink 1s steps(1) infinite;
+}
+
+.barTitle {
+  color: #ffcf7b;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.barStatus {
+  color: #9dff7a;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+
+.barBtn {
+  margin-left: auto;
+  border: 2px solid #9dff7a;
+  background: #1a1a16;
+  color: #9dff7a;
+  padding: 5px 14px;
+  font-weight: 700;
+  text-shadow: none;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 #666258;
+  transition: transform 80ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.barBtn:hover,
+.barBtn:focus-visible {
+  background: #9dff7a;
+  color: #1a1a16;
+  text-decoration: none;
+}
+
+.barBtn:active {
+  transform: translate(2px, 2px);
+}
+
+.heroHeader {
+  position: relative;
+  z-index: 6;
+  border-bottom: 1px solid #666258;
+  padding-bottom: 14px;
+}
+
+.banner {
+  margin: 0 0 10px;
+  font-size: clamp(10px, 1.25vw, 14px);
+  line-height: 1.08;
+  overflow: hidden;
+  color: #ffcf7b;
+}
+
+.heroTitle {
+  font-size: clamp(1.45rem, 2.8vw, 2rem);
+  margin: 0 0 6px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ffcf7b;
+}
+
+.heroLine {
+  margin: 6px 0;
+}
+
+.secretDimLink {
+  color: #a88a54;
+  text-shadow: none;
+  text-decoration: none;
+}
+
+.secretDimLink:hover,
+.secretDimLink:focus-visible {
+  background: #9dff7a;
+  color: #1a1a16;
+  text-decoration: none;
+}
+
+.cursor {
+  display: inline-block;
+  color: #9dff7a;
+  animation: hub-blink 1s steps(1) infinite;
+}
+
+@keyframes hub-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.hubGrid {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .hubGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .banner {
+    display: none;
+  }
+}
+
+.win {
+  position: relative;
+  z-index: 6;
+  border: 2px solid #666258;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.winHeader {
+  background: #ffcf7b;
+  color: #1a1a16;
+  text-shadow: none;
+  font-weight: 700;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.winOk .winHeader {
+  background: #9dff7a;
+  color: #1a1a16;
+}
+
+.winBody {
+  padding: 16px 18px;
+}
+
+.sectionNote {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  color: #c2ad80;
+  text-shadow: none;
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.routeCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 2px solid #666258;
+  background: rgba(26, 26, 22, 0.92);
+  text-shadow: none;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.65);
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.routeCardMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.routeArrow {
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.routeName {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.routePath {
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.routeBadge {
+  padding: 2px 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+
+.cardOk {
+  border-color: #9dff7a;
+  color: #9dff7a;
+  box-shadow: 3px 3px 0 rgba(157, 255, 122, 0.28);
+}
+
+.cardOk:hover,
+.cardOk:focus-visible {
+  background: #9dff7a;
+  color: #1a1a16;
+  text-decoration: none;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #666258;
+}
+
+.cardOk:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #666258;
+}
+
+.cardErr {
+  border-color: #ffcf7b;
+  color: #ffcf7b;
+  box-shadow: 3px 3px 0 #666258;
+}
+
+.cardErr .routeBadge {
+  background: #ffcf7b;
+  color: #1a1a16;
+  border-color: #ffcf7b;
+}
+
+.cardErr:hover,
+.cardErr:focus-visible {
+  background: #ffcf7b;
+  color: #1a1a16;
+  border-color: #ffcf7b;
+  text-decoration: none;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #fff1cc;
+}
+
+.cardErr:hover .routeBadge,
+.cardErr:focus-visible .routeBadge {
+  background: #1a1a16;
+  color: #ffcf7b;
+  border-color: #1a1a16;
+  animation: hub-pulse 0.65s steps(2, start) infinite;
+}
+
+.cardErr:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #666258;
+}
+
+@keyframes hub-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.telemetryPre {
+  margin: 0 0 14px;
+  font: inherit;
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  color: #ffcf7b;
+}
+
+.backBtn {
+  position: relative;
+  z-index: 6;
+  display: inline-block;
+  align-self: flex-start;
+  background: #ffcf7b;
+  color: #1a1a16;
+  padding: 6px 16px;
+  font-weight: 700;
+  text-shadow: none;
+  text-decoration: none;
+  box-shadow: 3px 3px 0 #666258;
+}
+
+.backBtn:hover,
+.backBtn:focus-visible {
+  background: #9dff7a;
+  color: #1a1a16;
+  text-decoration: none;
+}
+
+.hubFooter {
+  position: relative;
+  z-index: 6;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #666258;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hubFooterBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 0.9rem;
+}
+
+.signatureTag {
+  margin: 0;
+  text-align: center;
+  font-size: 9px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: rgba(255, 207, 123, 0.65);
+  text-shadow: none;
+}
+
+@media (max-width: 480px) {
+  .stage {
+    padding: 8px;
+    font-size: 14px;
+  }
+  .screen {
+    width: 100%;
+    padding: 16px 14px;
+  }
+  .routeCard {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .led,
+  .cursor,
+  .routeCard {
+    animation: none !important;
+    transition: none !important;
+  }
+}
