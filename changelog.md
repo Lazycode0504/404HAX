@@ -494,3 +494,28 @@
 - **Open Decisions / Next Steps:**
   - Ask `"run the server"` when ready to preview the rebuilt production build on `http://localhost:3000`, or review in Chrome directly.
 
+---
+
+## [2026-11-30 16:25 IST] — Production Server Started on Port 3000
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Started the rebuilt Next.js production server (`npx.cmd next start -p 3000`) outside the sandbox as a background daemon (`task-937`) for live browser preview of the upgraded `public/` hub, audio-ON dark eerie OST, dimmed Morning White Level 2, square `GUESTBOOK.LOG`, offline SW `v2`, and `CyberPookies` footer tag.
+- **Changes Made:**
+  - Appended server startup entry to [`changelog.md`](./changelog.md).
+- **Verification / Checks Run:**
+  - Server output observed: `Next.js 16.4.6`, `Local: http://localhost:3000`, `Network: http://192.168.1.35:3000`, `✓ Ready in 424ms`.
+- **Open Decisions / Next Steps:**
+  - User testing live at `http://localhost:3000`; ask `"stop the server"` when finished.
+
+---
+
+## [2026-11-30 16:30 IST] — Production Server Stopped on Port 3000
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Stopped the Next.js preview server daemon on port `3000` per user request.
+- **Changes Made:**
+  - Terminated background server daemon (`Start Next.js server on port 3000`) cleanly.
+  - Appended stop record to [`changelog.md`](./changelog.md).
+- **Verification / Checks Run:**
+  - Confirmed no active background tasks remain.
+- **Open Decisions / Next Steps:**
+  - Commit `changelog.md` updates if desired or restart server anytime with `"run the server"`.
+
