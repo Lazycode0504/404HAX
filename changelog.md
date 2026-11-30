@@ -51,6 +51,17 @@
 
 ---
 
+## [2026-11-29 20:20 IST] — Milestone 1: Stack Decision & Setup (Member 3)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Initiate Milestone 1 by deciding on the implementation stack (`Option A`: Next.js App Router on Vercel or `Option B`: Vite/Static + Server/Edge 404 config) and prepare the project for scaffolding without unnecessary scaffolding.
+- **Changes Made:**
+  - Added a new changelog entry to record the start of Milestone 1.
+- **Verification / Checks Run:** None (decision task).
+- **Open Decisions / Next Steps:**
+  - Confirm which stack to use for the project.
+
+---
+
 ## [2026-11-29 20:23 IST] — Milestone 1–4 Initial Build (Member 2 / Pre-Merge Snapshot)
 - **Actor:** Antigravity (AI Coding Assistant)
 - **Scope:** Initial Next.js App Router scaffold, shared TypeScript contracts (`shared/routes.ts`, `shared/contracts.ts`), and initial Member 2 components on `main` / `Aditya` (`bdc574d`).
@@ -60,6 +71,20 @@
   - `npx tsc --noEmit` & `npx next build` passed at commit `bdc574d`.
 - **Open Decisions / Next Steps:**
   - Isolate Member 2 work on dedicated feature branch.
+
+---
+
+## [2026-11-29 20:38 IST] — Added Core Hook Stubs (Member 3)
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Created five TypeScript stub files with strict types as per request (`feature/m3-fuzzy-audio-i18n-offline`, merged to `main` via PR #2 `5d3c182`).
+- **Changes Made:**
+  - `src/config/routes.fallback.ts`
+  - `src/hooks/useFuzzyRoute.ts`
+  - `src/hooks/useRetroAudio.ts`
+  - `src/hooks/useI18n.ts`
+  - `src/hooks/useOfflineStatus.ts`
+- **Verification / Checks Run:** No TypeScript compilation errors detected (type-checked via tsconfig strict mode).
+- **Open Decisions / Next Steps:** Ready for further implementation or integration.
 
 ---
 
@@ -518,4 +543,24 @@
   - Confirmed no active background tasks remain.
 - **Open Decisions / Next Steps:**
   - Commit `changelog.md` updates if desired or restart server anytime with `"run the server"`.
+
+---
+
+## [2026-11-30 16:37 IST] — Merge `origin/main` (PR #2) & Release Whole Project to `main`
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Merged remote `origin/main` (`5d3c182`, Member 3 PR #2) into `feature/m2-vector-runner-404`, unified all overlapping modules cleanly (`changelog.md`, `frontend/src/hooks/useOfflineStatus.ts`, `frontend/src/hooks/useI18n.ts`, `public/sw.js`), added remaining static/server assets (`public/{404.html,_redirects,icon.svg,terminal.js}`, `server.js`) while excluding stray `404HAX/.git/`, verified full build & HTTP gates post-merge, and fast-forwarded & pushed to `origin/main`.
+- **Changes Made:**
+  - Committed remaining static `public/` assets and `server.js` (`c0d5583`).
+  - Resolved `origin/main` merge overlaps cleanly:
+    - [`public/sw.js`](./public/sw.js): kept Gate-1-safe `insert-disk-404-v2` Service Worker precaching `/__offline_404_shell__` and `/_next/static/*` without altering online `404` responses.
+    - [`frontend/src/hooks/useOfflineStatus.ts`](./frontend/src/hooks/useOfflineStatus.ts): preserved `useOfflineStatus` hook and exported `registerOfflineSW` for Member 3 compatibility.
+    - [`frontend/src/hooks/useI18n.ts`](./frontend/src/hooks/useI18n.ts): unified uppercase `LangCode` (`'EN'|'HI'|'ES'`) and lowercase `Lang` (`'en'|'hi'|'es'`) exports with SSR-safe `window.localStorage` initialization (resolving post-merge TypeScript build mismatch with `CommandLine.tsx` and `hooks/index.ts`).
+    - [`changelog.md`](./changelog.md): preserved chronological Member 3 PR #2 and Member 2 entries.
+- **Verification / Checks Run (Post-Merge):**
+  - `npx.cmd tsc --noEmit` (`frontend/`): exit `0`.
+  - `npm test` (`frontend/`, Vitest): `2` files, `15` passed.
+  - `npm run build` (`frontend/`, Next.js 16.4.6): exit `0`, all `10` static routes/pages generated.
+  - `probe_hub_and_404.mjs` against `next start -p 3199`: `/` & all valid endpoints returned HTTP `200`, all 6 broken URLs returned genuine HTTP `404` with audio-ON default & `made by - CyberPookies`, and all `9` extracted `/_next/static/chunks/*` bundles returned HTTP `200`.
+- **Open Decisions / Next Steps:**
+  - Project unified on `main` (`origin/main`) and ready for submission (`24-hour` window ends `30 Nov 2026, 17:17 IST`).
 

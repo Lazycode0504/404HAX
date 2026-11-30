@@ -1,0 +1,131 @@
+{
+  "en": {
+    "boot": {
+      "start": "Booting disk...",
+      "read": "Reading sectors...",
+      "complete": "Boot sequence complete."
+    },
+    "error": {
+      "header": "404 NOT FOUND",
+      "subtext": "The requested resource could not be found."
+    },
+    "fuzzy": {
+      "banner": "NEAREST VALID INODE: {path} — PRESS [Y] OR CLICK TO MOUNT"
+    },
+    "dir": {
+      "home": "Home",
+      "archive": "Archive",
+      "status": "Status",
+      "guestbook": "Guestbook",
+      "repair": "Repair"
+    },
+    "recoveryLog": {
+      "title": "RECOVERY LOG",
+      "empty": "No entries yet."
+    },
+    "guestbook": {
+      "title": "Guestbook of the Lost",
+      "placeholder": "Leave a short note (max 120 chars)...",
+      "submit": "Submit"
+    },
+    "repair": {
+      "prompt": "Start REPAIR.EXE?",
+      "win": "Repair successful!",
+      "lose": "Repair failed. Try again."
+    },
+    "secret": {
+      "reveal": "Secret file unlocked!",
+      "content": "[Hidden data]"
+    },
+    "status": {
+      "online": "NET: ONLINE",
+      "offline": "DISK: LOCAL ONLY (OFFLINE)"
+    }
+  },
+  "hi": {
+    "boot": {
+      "start": "डिस्क बूट हो रहा है...",
+      "read": "सेक्टर्स पढ़ रहे हैं...",
+      "complete": "बूट क्रम समाप्त।"
+    },
+    "error": {
+      "header": "404 नहीं मिला",
+      "subtext": "अनुरोधित संसाधन नहीं मिला।"
+    },
+    "fuzzy": {
+      "banner": "सबसे नजदीकी वैध पथ: {path} — Y दबाएँ या क्लिक करके माउंट करें"
+    },
+    "dir": {
+      "home": "मुख्य",
+      "archive": "आर्काइव",
+      "status": "स्थिति",
+      "guestbook": "अतिथि पुस्तक",
+      "repair": "मरम्मत"
+    },
+    "recoveryLog": {
+      "title": "रिकवरी लॉग",
+      "empty": "कोई प्रविष्टि नहीं।"
+    },
+    "guestbook": {
+      "title": "खोए हुए का अतिथि पुस्तक",
+      "placeholder": "एक छोटा नोट लिखें (अधिकतम 120 अक्षर)...",
+      "submit": "जमा करें"
+    },
+    "repair": {
+      "prompt": "REPAIR.EXE शुरू करें?",
+      "win": "मरम्मत सफल!",
+      "lose": "मरम्मत विफल। फिर कोशिश करें।"
+    },
+    "secret": {
+      "reveal": "गुप्त फ़ाइल अनलॉक हुई!",
+      "content": "[गुप्त डेटा]"
+    },
+    "status": {
+      "online": "नेट: ऑनलाइन",
+      "offline": "डिस्क: स्थानीय केवल (ऑफ़लाइन)"
+    }
+  },
+  "es": {
+    "boot": {
+      "start": "Iniciando disco...",
+      "read": "Leyendo sectores...",
+      "complete": "Secuencia de arranque completada."
+    },
+    "error": {
+      "header": "404 NO ENCONTRADO",
+      "subtext": "El recurso solicitado no se encontró."
+    },
+    "fuzzy": {
+      "banner": "INODO VÁLIDO MÁS CERCANO: {path} — PRESIONE [Y] O HAGA CLIC PARA MONTAR"
+    },
+    "dir": {
+      "home": "Inicio",
+      "archive": "Archivo",
+      "status": "Estado",
+      "guestbook": "Libro de visitas",
+      "repair": "Reparar"
+    },
+    "recoveryLog": {
+      "title": "REGISTRO DE RECUPERACIÓN",
+      "empty": "Sin entradas."
+    },
+    "guestbook": {
+      "title": "Libro de visitas perdidos",
+      "placeholder": "Deja una nota corta (máx 120 caracteres)...",
+      "submit": "Enviar"
+    },
+    "repair": {
+      "prompt": "¿Iniciar REPAIR.EXE?",
+      "win": "¡Reparación exitosa!",
+      "lose": "Reparación fallida. Inténtalo de nuevo."
+    },
+    "secret": {
+      "reveal": "¡Archivo secreto desbloqueado!",
+      "content": "[Datos ocultos]"
+    },
+    "status": {
+      "online": "RED: ONLINE",
+      "offline": "DISCO: SOLO LOCAL (OFFLINE)"
+    }
+  }
+}

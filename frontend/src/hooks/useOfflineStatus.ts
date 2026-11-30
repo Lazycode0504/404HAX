@@ -40,46 +40,43 @@ function collectLoadedStaticUrls(): string[] {
   return Array.from(urls);
 }
 
+/** Register the service worker and precache loaded static chunks */
+export function registerOfflineSW() {
+  if (
+    typeof window === "undefined" ||
+    typeof navigator === "undefined" ||
+    !("serviceWorker" in navigator)
+  ) {
+    return;
+  }
+
+  const pushAssetsToWorker = (reg: ServiceWorkerRegistration) => {
+    const target = navigator.serviceWorker.controller || reg.active || reg.waiting;
+    if (!target) return;
+    const urls = collectLoadedStaticUrls();
+    if (urls.length > 0) {
+      target.postMessage({ type: "CACHE_ASSETS", urls });
+    }
+  };
+
+  navigator.serviceWorker
+    .register("/sw.js", { scope: "/" })
+    .then((reg) => {
+      pushAssetsToWorker(reg);
+      navigator.serviceWorker.ready.then((readyReg) => {
+        pushAssetsToWorker(readyReg);
+      });
+    })
+    .catch(() => {
+      // Ignore registration issues in restricted browser contexts
+    });
+}
+
 export function useOfflineStatus(): UseOfflineStatusResult {
   const isOnline = useOnlineStatus();
 
   useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof navigator === "undefined" ||
-      !("serviceWorker" in navigator)
-    ) {
-      return;
-    }
-
-    let cancelled = false;
-
-    const pushAssetsToWorker = (reg: ServiceWorkerRegistration) => {
-      if (cancelled) return;
-      const target = navigator.serviceWorker.controller || reg.active || reg.waiting;
-      if (!target) return;
-      const urls = collectLoadedStaticUrls();
-      if (urls.length > 0) {
-        target.postMessage({ type: "CACHE_ASSETS", urls });
-      }
-    };
-
-    navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
-      .then((reg) => {
-        if (cancelled) return;
-        pushAssetsToWorker(reg);
-        navigator.serviceWorker.ready.then((readyReg) => {
-          pushAssetsToWorker(readyReg);
-        });
-      })
-      .catch(() => {
-        // Ignore registration issues in restricted browser contexts
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    registerOfflineSW();
   }, []);
 
   return { isOnline };
