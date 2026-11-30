@@ -1,6 +1,7 @@
 "use client";
 // src/components/GuestbookPanel.tsx
 // Permanent side-by-side square GUESTBOOK.LOG retro chat panel.
+// Adapts seamlessly to Dark CRT, Morning Daylight White, and Overdrive themes.
 // Preserves exact GuestbookProps signature from shared/contracts.ts.
 
 import {
@@ -11,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { GuestbookEntry, GuestbookProps } from "@/lib/contracts";
+import type { M2ThemeId } from "@/lib/m2Themes";
 import styles from "./GuestbookPanel.module.css";
 
 export type { GuestbookProps };
@@ -174,7 +176,8 @@ export default function GuestbookPanel({
   playClick,
   t,
   inline = true,
-}: GuestbookProps & { inline?: boolean }) {
+  theme = "night",
+}: GuestbookProps & { inline?: boolean; theme?: M2ThemeId }) {
   const entries = useSyncExternalStore(
     subscribeGuestbook,
     readEntriesFromStorage,
@@ -201,7 +204,6 @@ export default function GuestbookPanel({
     }
   }, [entries.length]);
 
-  // Modal Escape handling only when explicitly rendered as a modal overlay
   useEffect(() => {
     if (inline) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -250,7 +252,7 @@ export default function GuestbookPanel({
   );
 
   return (
-    <div className={styles.panelRoot}>
+    <div className={styles.panelRoot} data-theme={theme}>
       {/* Live Signal Header */}
       <div className={styles.header}>
         <h2 className={styles.headerTitle}>
@@ -296,7 +298,7 @@ export default function GuestbookPanel({
         })}
       </div>
 
-      {/* Live Composer */}
+      {/* Live Composer with Explicit Labels + Prompt + Character Counter */}
       <form onSubmit={handleSubmit} className={styles.composer} noValidate>
         <div className={styles.promptBar}>
           <span>
@@ -305,26 +307,31 @@ export default function GuestbookPanel({
               █
             </span>
           </span>
-          <span id="gb-counter" aria-live="polite">
+          <span id="gb-counter" aria-live="off">
             {message.length}/{MAX_MSG}
           </span>
         </div>
 
         <div className={styles.inputRow}>
+          <label htmlFor="gb-callsign" className={styles.visuallyHidden}>
+            {t("guestbook.callsign_label")}
+          </label>
           <input
             id="gb-callsign"
             type="text"
             value={callsign}
             maxLength={MAX_CALLSIGN}
-            autoComplete="off"
+            autoComplete="nickname"
             spellCheck={false}
             onChange={(e) => setCallsign(sanitizeCallsign(e.target.value))}
             placeholder={t("guestbook.callsign_placeholder")}
-            aria-label={t("guestbook.callsign_aria")}
             className={styles.inputField}
           />
 
           <div className={styles.composeRow}>
+            <label htmlFor="gb-message" className={styles.visuallyHidden}>
+              {t("guestbook.message_label")}
+            </label>
             <input
               id="gb-message"
               type="text"
@@ -336,8 +343,8 @@ export default function GuestbookPanel({
                 if (error) setError("");
               }}
               placeholder={t("guestbook.placeholder_msg")}
-              aria-label={t("guestbook.message_aria")}
               aria-describedby="gb-counter"
+              aria-invalid={Boolean(error)}
               className={styles.inputField}
             />
             <button

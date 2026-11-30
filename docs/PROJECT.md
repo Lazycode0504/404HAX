@@ -79,9 +79,7 @@ When a visitor hits any missing single-segment (`/nope`) or nested (`/deep/missi
 ## 6. Gate 3 Compliance Logs (To Maintain During Sprint)
 
 ### 6.1 Open-Source Asset & Dependency Credits
-- Record every third-party font (e.g., `IBM Plex Mono`, `JetBrains Mono`), package, icon, or reference snippet with license details here as dependencies are added.
-- Status: *Pending initialization of build phase.*
+- Existing Next.js / React / TypeScript / Vitest runtime dependencies in `frontend/package.json`; Member 2 (`Insert Disk 404` 404 recovery experience) uses zero additional external npm packages, zero external audio files (100% synthesized via native browser Web Audio API), and system monospace font stacks (`IBM Plex Mono`, `JetBrains Mono`, `Courier New`, `Lucida Console`, `monospace`) for complete offline resilience.
 
 ### 6.2 AI Tool Disclosure Log
-- Maintain an honest record of AI tools used during the 24-hour sprint and what parts they assisted with (architecture, code generation, copy/translations, QA).
-- Status: *Project skeleton & documentation initialized using Antigravity.*
+- **Antigravity (AI Coding Assistant):** Assisted with sprint scaffolding, shared TypeScript contracts, and Member 2 feature implementation across `feature/m2-vector-runner-404` (`IntroSequence`, `useChiptuneAudio`, theme-aware `BrokenMonitorBackdrop`, multi-level `SectorRunnerGame`, theme-aware square `GuestbookPanel`, `useOfflineStatus`, and `public/sw.js`), plus unit tests and HTTP verification checks.

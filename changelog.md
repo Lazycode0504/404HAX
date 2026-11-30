@@ -407,3 +407,37 @@
   - `git status` & `git branch` confirmed active branch `feature/m2-vector-runner-404`, existing `public/` files untouched, and `main` untouched.
 - **Open Decisions / Next Steps:**
   - Wait for user approval of Phase 0 before starting **Phase 1: Pre-Game Black Intro Screen (`IntroSequence.tsx`) + Audio Engine (`useChiptuneAudio.ts`)**.
+
+---
+
+## [2026-11-30 16:04 IST] — Phases 1–6 (Member 2 Complete Build): Pre-Game Intro, Multi-Level Vector Runner, Morning White / Overdrive Themes, 8-Bit + Intro Audio, Square Guestbook & Offline SW
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented Phases 1–6 across `feature/m2-vector-runner-404` while keeping all 9 original files in `public/` (`404.html`, `about.html`, `archive.html`, `icon.svg`, `index.html`, `status.html`, `style.css`, `terminal.js`, `_redirects`), `server.js`, and `main` branch completely untouched.
+- **Changes Made:**
+  - **Shared Tokens & Strings:** Added `frontend/src/lib/m2Themes.ts` (`getThemeForLevel`, `M2_THEMES` for `night` `#1a1a16`/`#ffcf7b`/`#9dff7a`, `morning` `#f7f7f2`/`#141414`/`#d97706`/`#15803d`/`#0d4f24`, and `overdrive` `#0e1318`/`#ffcf7b`/`#ff8c42`/`#9dff7a`) and expanded `frontend/src/lib/m2Strings.ts`. Synced `UseOfflineStatusResult` into `frontend/src/lib/contracts.ts` to match `shared/contracts.ts`.
+  - **Phase 1 — Intro Screen & Web Audio (`IntroSequence`, `useChiptuneAudio`):**
+    - Created `frontend/src/components/IntroSequence.tsx` and `IntroSequence.module.css` (`#000000` full-screen eerie typewriter sequence matching the exact required copy, blinking cursor, `prefers-reduced-motion` immediate render, enlarged `[♫ AUDIO: OFF / ON]`, `[SKIP >>]`, and post-hold `[INVESTIGATE SECTOR 404]` button).
+    - Upgraded `frontend/src/hooks/useChiptuneAudio.ts` with `startIntroAmbience` / `stopIntroAmbience` (detuned low-frequency dark drone + subtle filtered static crackle), `playTypeTick`, `setAudioMode("intro" | "game")`, `setAudioTheme` (shifting NES chiptune tempo/key between Night 140 BPM, Morning 148 BPM, Overdrive 156 BPM), strictly initialized muted (`audioEnabled = false`).
+  - **Phase 2 — Theme-Aware Backdrop, Layout & Enlarged Action Buttons:**
+    - Upgraded `frontend/src/components/BrokenMonitorBackdrop.tsx` (`theme` prop driving 1.4s CSS/RGB transitions on scanlines, vignette, SVG monitor hairline fractures, and 50 cursor-repelling retro code tokens).
+    - Upgraded `frontend/src/components/Vector404Page.tsx` and `Vector404Page.module.css` with smooth 1.4s theme variables, `inert` isolation behind `IntroSequence`, top bar (`ERR 404 // LEVEL NN`, theme badge, live network status badge), and enlarged `>= 48px` bold buttons (`[RETURN HOME]`, `[♫ 8-BIT AUDIO: OFF / ON]`).
+  - **Phase 3 — Multi-Level Vector Parkour Runner (`SectorRunnerGame.tsx`):**
+    - Added Level 1 static obstacles (`hurdle`, `overhead`, `vault`, `combo_low`), Level 2 Morning White smooth shift + randomized moving obstacles (`vertical_mover`, `horizontal_mover`, `orbit_hazard` with faint dotted orbit path), Level 3+ Overdrive hazards (`wave_mover`, `split_gate`, `phasing_block`) + repeatable difficulty loop, fair speed-scaled gap math, circle/AABB hitboxes, `GATE // HOME`, 10s win countdown, enlarged `[PLAY AGAIN (LEVEL N+1)]` / `[STAY]` / `[RETURN HOME]` buttons, strict `W`/`ArrowUp` & `S`/`ArrowDown` controls isolated from form fields, `360px`-safe mobile buttons, and `prefers-reduced-motion` auto-repair fallback.
+  - **Phase 4 — Square `GUESTBOOK.LOG` Panel (`GuestbookPanel.tsx` & `.module.css`):**
+    - Theme-reactive square chat panel supporting `night`, `morning`, and `overdrive` transitions, screen-reader `<label>` associations (`.visuallyHidden`), slim retro scrollbars, `insert_disk_404_guestbook` `localStorage` persistence with 4 starter seeds, XSS sanitization, 5s cooldown, and keyboard isolation.
+  - **Phase 5 — Offline Mode (`public/sw.js`, `/sw.js` route, `useOfflineStatus.ts`):**
+    - Added brand-new `public/sw.js` (zero edits to existing `public/` files) and `frontend/src/app/sw.js/route.ts` plus `frontend/src/hooks/useOfflineStatus.ts` (registers `/sw.js` at `/` scope, extracts & precaches 404 shell HTML + `/_next/static/*` JS/CSS chunks + valid routes, preserves real online HTTP `404` status per Gate 1, and serves cached 404 recovery app only when offline fetch fails; displays `[NET: ONLINE]` vs `[DISK: OFFLINE MODE]`).
+  - **Tests & Docs Updated:** Added `frontend/src/lib/m2Themes.test.ts` (4 tests) and updated `docs/PROJECT.md` & `docs/TASKS.md`.
+- **Verification / Checks Run:**
+  - `npx tsc --noEmit` (`frontend/`): exited `0` (zero errors).
+  - `npm test` (`frontend/`, Vitest): `2` test files, `15` tests passed (`m2Themes.test.ts`: 4, `commandParser.test.ts`: 11).
+  - `npm run build` (`frontend/`, Next.js 16.4.6 Turbopack): exited `0`, generated all 10 static pages/routes (`/`, `/_not-found`, `/about`, `/archive`, `/icon.svg`, `/status`, `/style.css`, `/sw.js`).
+  - HTTP & Service Worker asset probe (`probe_404.mjs` against production `next start -p 3199`):
+    - `/`, `/archive`, `/status`, `/about`, `/style.css`, `/icon.svg`, `/sw.js` all returned HTTP `200` (`sw.js` served as `application/javascript; charset=utf-8`).
+    - `/missing-sector`, `/deep/missing/sector`, `/archve` all returned genuine HTTP `404` (`HAS_INTRO=true`, `HAS_GUESTBOOK=true`).
+    - All 9 `/_next/static/chunks/*.css|js` assets extracted by `public/sw.js`'s precache regex returned HTTP `200`.
+  - Original `public/` & `server.js` audit: `Get-ChildItem` confirmed all 9 original `public/` files and `server.js` retain original byte lengths and timestamps untouched (`public/sw.js` only addition).
+  - Browser E2E QA (`chrome_devtools` subagent): **Blocked** because `chrome_devtools:list_pages` reported `Could not find DevToolsActivePort for chrome at C:\Users\adity\AppData\Local\Google\Chrome\User Data\DevToolsActivePort` (`ENOENT`). Live Chromium interactive verification (canvas runner physics feel, visual transitions, `Offline` reload test in DevTools, and `360px` visual inspect) requires running Chrome with remote debugging enabled (`chrome://inspect/#remote-debugging`).
+- **Open Decisions / Next Steps:**
+  - Enable Chrome remote debugging if you want automated browser DevTools QA run, or start `cd frontend && npm start` and preview `http://localhost:3000` directly.
+

@@ -27,6 +27,10 @@ export interface SecretFileProps {
 
 export type SupportedLang = 'en' | 'hi' | 'es';
 
+export interface UseOfflineStatusResult {
+  isOnline: boolean;
+}
+
 export interface GuestbookEntry {
   id: string;
   timestamp: string;

@@ -36,9 +36,11 @@
 - [x] Place unmistakable persistent **Home (`/`)** escape button (works with zero browser history).
 
 ### Member 2 — `REPAIR.EXE` Minigame, Guestbook & Secret Sector
-- [x] Build `<SectorRunnerGame />` (`REPAIR.EXE`): 1-bit amber `<canvas>` runner (Chrome Dino-style), obstacle sectors, `0% -> 100%` recovery over `~15-20s`, win chime, and redirect to `/`.
-- [x] Build `<GuestbookPanel />` (`GUESTBOOK.LOG` — Side Quest 1): starter seed entries + `120`-char sanitized note submission persisted in `localStorage`.
-- [ ] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge. *(Note: Member 1 stub exists in `src/components/stubs/SecretFileModal.tsx`; dedicated Member 2 scope on this branch covers `GuestbookPanel` & `SectorRunnerGame`.)*
+- [x] Build `<SectorRunnerGame />` (`REPAIR.EXE`): multi-level articulated Vector `<canvas>` runner (`Level 1` Night CRT static hazards, `Level 2` Morning White + vertical/horizontal/circular moving hazards, `Level 3+` Overdrive + diagonal wave / stacked split gate / phasing block + difficulty loop), `0% -> 100%` recovery, `GATE // HOME`, win chime, enlarged `>= 48px` actions, and 10s post-win countdown (`[PLAY AGAIN (LEVEL N+1)]`, `[STAY]`, `[RETURN HOME]`).
+- [x] Build `<IntroSequence />` + `useChiptuneAudio()`: pitch-black pre-game typewriter screen (`[SKIP >>]`, `[♫ AUDIO: OFF / ON]`, `[INVESTIGATE SECTOR 404]`) synced with eerie ambient drone/typewriter ticks and theme-reactive 8-bit chiptune tracks/SFX (silent `OFF` by default).
+- [x] Build `<BrokenMonitorBackdrop />` (theme-aware fractured CRT overlay + cursor-reactive binary/hex data field with smooth 1.4s transitions) & `<GuestbookPanel />` (`GUESTBOOK.LOG` side-by-side square panel with starter seeds, XSS sanitization, cooldown, `localStorage`, and keyboard isolation).
+- [x] Add Member 2 offline Service Worker (`public/sw.js`, `/sw.js` route, `useOfflineStatus()` returning `isOnline`, caching `404` recovery HTML & `/_next/static/*` assets without rewriting online HTTP `404` status).
+- [ ] Build `<SecretFileModal />` (`SECTOR_00.SYS` — Side Quest 5): unlockable via `DIR /A`, `RECOVER`, or 5 clicks on blinking disk LED `[●]`, displaying ASCII art, secret operator message, and status badge. *(Note: Member 1 stub exists in `src/components/stubs/SecretFileModal.tsx`; dedicated Member 2 scope on this branch covers `IntroSequence`, `BrokenMonitorBackdrop`, `SectorRunnerGame`, `GuestbookPanel`, `useChiptuneAudio`, and offline SW.)*
 
 ### Member 3 — Fuzzy Recovery, Web Audio, Offline SW & i18n
 - [ ] Build `useFuzzyRoute(currentPath)` (Side Quest 2): Levenshtein matcher against `VALID_ROUTES` powering `NEAREST VALID INODE: <path> — PRESS [Y] OR CLICK TO MOUNT`.

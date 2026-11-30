@@ -1,14 +1,11 @@
 "use client";
 // src/components/BrokenMonitorBackdrop.tsx
-// Layer 0: SVG/CSS broken CRT monitor cracks, dead pixels, vignette, scanlines (pointer-events: none)
-// Layer 1: Full-viewport interactive monospace data field reactive to window mousemove
+// Layer 0: Theme-aware SVG/CSS broken CRT monitor hairline fractures, glints, dead pixels, vignette, scanlines (pointer-events: none)
+// Layer 1: Full-viewport interactive monospace data field reactive to window mousemove, smoothly transitioning across themes
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-
-const C_BG = "#1a1a16";
-const C_AMBER = "#ffcf7b";
-const C_BEZEL = "#666258";
-const C_GREEN = "#9dff7a";
+import { useEffect, useRef } from "react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { M2_THEMES, type M2ThemeId } from "@/lib/m2Themes";
 
 const DATA_TOKENS = [
   "010010",
@@ -29,8 +26,9 @@ const DATA_TOKENS = [
   "SEEK_ERR",
 ];
 
-const PARTICLE_COUNT = 52;
+const PARTICLE_COUNT = 50;
 const REPEL_RADIUS = 128;
+const TRANSITION_MS = 1400;
 
 interface CodeParticle {
   x: number;
@@ -42,29 +40,48 @@ interface CodeParticle {
   text: string;
   alpha: number;
   fontSize: number;
-  energy: number; // 0 = calm muted (#666258), >0 = disturbed (#ffcf7b / #9dff7a)
-  accentGreen: boolean;
+  energy: number;
+  colorSlot: 0 | 1 | 2;
   scrambleTicks: number;
 }
 
-function subscribeReducedMotion(callback: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return () => {};
-  }
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  mq.addEventListener("change", callback);
-  return () => mq.removeEventListener("change", callback);
+type Rgb = [number, number, number];
+
+function hexToRgb(hex: string): Rgb {
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
+  const n = Number.parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function getReducedMotionSnapshot(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
-  }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mixRgb(a: Rgb, b: Rgb, t: number): string {
+  const r = Math.round(a[0] + (b[0] - a[0]) * t);
+  const g = Math.round(a[1] + (b[1] - a[1]) * t);
+  const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+  return `rgb(${r}, ${g}, ${bl})`;
 }
 
-function getReducedMotionServerSnapshot(): boolean {
-  return false;
+interface PaletteRgb {
+  calm: Rgb;
+  active: [Rgb, Rgb, Rgb];
+}
+
+function toPaletteRgb(theme: M2ThemeId): PaletteRgb {
+  const pal = M2_THEMES[theme];
+  return {
+    calm: hexToRgb(pal.particleCalm),
+    active: [
+      hexToRgb(pal.particleActive[0]),
+      hexToRgb(pal.particleActive[1]),
+      hexToRgb(pal.particleActive[2]),
+    ],
+  };
 }
 
 function pickToken(): string {
@@ -94,22 +111,23 @@ function createParticles(width: number, height: number): CodeParticle[] {
       baseVx,
       baseVy,
       text: pickToken(),
-      alpha: 0.24 + Math.random() * 0.36,
+      alpha: 0.26 + Math.random() * 0.34,
       fontSize: 11 + Math.floor(Math.random() * 4),
       energy: 0,
-      accentGreen: Math.random() < 0.32,
+      colorSlot: (i % 3) as 0 | 1 | 2,
       scrambleTicks: 0,
     });
   }
   return list;
 }
 
-export default function BrokenMonitorBackdrop() {
-  const prefersReduced = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotionSnapshot,
-    getReducedMotionServerSnapshot
-  );
+export default function BrokenMonitorBackdrop({
+  theme = "night",
+}: {
+  theme?: M2ThemeId;
+}) {
+  const prefersReduced = useReducedMotion();
+  const pal = M2_THEMES[theme];
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
@@ -117,6 +135,34 @@ export default function BrokenMonitorBackdrop() {
     y: -9999,
     active: false,
   });
+
+  // Track smooth 1.4s RGB cross-fade across themes for Layer 1 canvas particles
+  const colorTransitionRef = useRef<{
+    from: PaletteRgb;
+    to: PaletteRgb;
+    startTs: number;
+    latest: PaletteRgb;
+  }>({
+    from: toPaletteRgb(theme),
+    to: toPaletteRgb(theme),
+    startTs: 0,
+    latest: toPaletteRgb(theme),
+  });
+
+  const drawStaticRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const next = toPaletteRgb(theme);
+    const cur = colorTransitionRef.current;
+    cur.from = cur.latest;
+    cur.to = next;
+    cur.startTs = typeof performance !== "undefined" ? performance.now() : 0;
+    if (prefersReduced) {
+      cur.from = next;
+      cur.latest = next;
+      drawStaticRef.current?.();
+    }
+  }, [prefersReduced, theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -127,7 +173,7 @@ export default function BrokenMonitorBackdrop() {
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
-    let particles = createParticles(width, height);
+    const particles = createParticles(width, height);
     let rafId: number | null = null;
     let lastTs = 0;
 
@@ -142,37 +188,70 @@ export default function BrokenMonitorBackdrop() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
-    const drawParticles = () => {
+    const drawParticles = (nowTs: number) => {
       ctx.clearRect(0, 0, width, height);
       ctx.textBaseline = "middle";
+
+      const tr = colorTransitionRef.current;
+      const progress = prefersReduced
+        ? 1
+        : Math.min(1, Math.max(0, (nowTs - tr.startTs) / TRANSITION_MS));
+
+      const calmColor = mixRgb(tr.from.calm, tr.to.calm, progress);
+      const activeColors: [string, string, string] = [
+        mixRgb(tr.from.active[0], tr.to.active[0], progress),
+        mixRgb(tr.from.active[1], tr.to.active[1], progress),
+        mixRgb(tr.from.active[2], tr.to.active[2], progress),
+      ];
+
+      if (progress >= 1) {
+        tr.latest = tr.to;
+      } else {
+        const lerpRgb = (a: Rgb, b: Rgb): Rgb => [
+          Math.round(a[0] + (b[0] - a[0]) * progress),
+          Math.round(a[1] + (b[1] - a[1]) * progress),
+          Math.round(a[2] + (b[2] - a[2]) * progress),
+        ];
+        tr.latest = {
+          calm: lerpRgb(tr.from.calm, tr.to.calm),
+          active: [
+            lerpRgb(tr.from.active[0], tr.to.active[0]),
+            lerpRgb(tr.from.active[1], tr.to.active[1]),
+            lerpRgb(tr.from.active[2], tr.to.active[2]),
+          ],
+        };
+      }
 
       for (const p of particles) {
         ctx.font = `${p.fontSize}px 'IBM Plex Mono', 'JetBrains Mono', monospace`;
 
         if (p.energy > 0.12) {
           ctx.globalAlpha = Math.min(0.95, p.alpha + p.energy * 0.58);
-          ctx.fillStyle = p.accentGreen ? C_GREEN : C_AMBER;
+          ctx.fillStyle = activeColors[p.colorSlot];
         } else {
           ctx.globalAlpha = p.alpha;
-          ctx.fillStyle = C_BEZEL;
+          ctx.fillStyle = calmColor;
         }
 
-        const jitterX =
-          p.scrambleTicks > 0 ? (Math.random() - 0.5) * 3.5 : 0;
-        const jitterY =
-          p.scrambleTicks > 0 ? (Math.random() - 0.5) * 2.5 : 0;
+        const jitterX = p.scrambleTicks > 0 ? (Math.random() - 0.5) * 3.5 : 0;
+        const jitterY = p.scrambleTicks > 0 ? (Math.random() - 0.5) * 2.5 : 0;
 
         ctx.fillText(p.text, p.x + jitterX, p.y + jitterY);
       }
       ctx.globalAlpha = 1;
     };
 
+    drawStaticRef.current = () => {
+      drawParticles(typeof performance !== "undefined" ? performance.now() : 0);
+    };
+
     resize();
-    drawParticles();
+    drawParticles(typeof performance !== "undefined" ? performance.now() : 0);
 
     if (prefersReduced) {
       window.addEventListener("resize", resize);
       return () => {
+        drawStaticRef.current = null;
         window.removeEventListener("resize", resize);
       };
     }
@@ -214,7 +293,6 @@ export default function BrokenMonitorBackdrop() {
             const nx = dx / dist;
             const ny = dy / dist;
 
-            // Repel particle away and permanently nudge its drift vector slightly
             p.vx += nx * strength * dt;
             p.vy += ny * strength * dt;
             p.baseVx = Math.max(-0.9, Math.min(0.9, p.baseVx + nx * 0.04));
@@ -228,7 +306,6 @@ export default function BrokenMonitorBackdrop() {
           }
         }
 
-        // Smoothly damp disturbed velocity back to drift vector
         p.vx += (p.baseVx - p.vx) * 0.04 * dt;
         p.vy += (p.baseVy - p.vy) * 0.04 * dt;
         p.energy = Math.max(0, p.energy - 0.015 * dt);
@@ -243,14 +320,13 @@ export default function BrokenMonitorBackdrop() {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
 
-        // Wrap around viewport edges smoothly
         if (p.x < -80) p.x = width + 60;
         if (p.x > width + 80) p.x = -60;
         if (p.y < -24) p.y = height + 20;
         if (p.y > height + 24) p.y = -20;
       }
 
-      drawParticles();
+      drawParticles(ts);
       rafId = window.requestAnimationFrame(step);
     };
 
@@ -261,6 +337,7 @@ export default function BrokenMonitorBackdrop() {
     rafId = window.requestAnimationFrame(step);
 
     return () => {
+      drawStaticRef.current = null;
       if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener("resize", resize);
       window.removeEventListener("mousemove", onMouseMove);
@@ -269,9 +346,16 @@ export default function BrokenMonitorBackdrop() {
     };
   }, [prefersReduced]);
 
+  const bgTransition = prefersReduced
+    ? "none"
+    : "background-color 1.4s ease, color 1.4s ease";
+  const svgTransition = prefersReduced
+    ? "none"
+    : "stroke 1.4s ease, fill 1.4s ease, stroke-opacity 1.4s ease";
+
   return (
     <>
-      {/* Layer 0: Broken CRT Monitor Glass Overlay (pointer-events: none) */}
+      {/* Layer 0: Theme-Aware Broken CRT Monitor Glass Overlay (pointer-events: none) */}
       <div
         aria-hidden="true"
         style={{
@@ -279,27 +363,27 @@ export default function BrokenMonitorBackdrop() {
           inset: 0,
           zIndex: 0,
           pointerEvents: "none",
-          backgroundColor: C_BG,
+          backgroundColor: pal.bg,
+          transition: bgTransition,
           overflow: "hidden",
         }}
       >
-        {/* Subtle CRT Scanlines (0.06) + Soft Bezel Vignette */}
+        {/* Subtle CRT Scanlines + Soft Bezel Vignette */}
         <div
           style={{
             position: "absolute",
             inset: 0,
             backgroundImage: prefersReduced
               ? "none"
-              : "repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, rgba(255, 207, 123, 0.06) 3px, rgba(255, 207, 123, 0.06) 4px)",
-            opacity: 0.7,
+              : `repeating-linear-gradient(to bottom, transparent 0px, transparent 3px, ${pal.scanlineRgba} 3px, ${pal.scanlineRgba} 4px)`,
+            opacity: 0.72,
           }}
         />
         <div
           style={{
             position: "absolute",
             inset: 0,
-            background:
-              "radial-gradient(ellipse at center, transparent 54%, rgba(10, 10, 8, 0.68) 100%)",
+            background: `radial-gradient(ellipse at center, transparent 54%, ${pal.vignetteRgba} 100%)`,
           }}
         />
 
@@ -315,7 +399,13 @@ export default function BrokenMonitorBackdrop() {
           }}
         >
           {/* Impact point near top-right monitor corner */}
-          <g stroke="#ffcf7b" strokeOpacity="0.16" fill="none" strokeLinecap="round">
+          <g
+            stroke={pal.crackStroke}
+            strokeOpacity={pal.crackOpacity}
+            fill="none"
+            strokeLinecap="round"
+            style={{ transition: svgTransition }}
+          >
             <path d="M 1345 62 L 1180 18 L 1010 5" strokeWidth="1.2" />
             <path d="M 1345 62 L 1225 110 L 1065 182 L 945 252" strokeWidth="1.35" />
             <path d="M 1345 62 L 1280 210 L 1245 365 L 1210 540" strokeWidth="1.1" />
@@ -331,25 +421,51 @@ export default function BrokenMonitorBackdrop() {
           </g>
 
           {/* Subtle glass-edge specular glints */}
-          <g stroke="#fff8e8" strokeOpacity="0.09" fill="none" strokeWidth="0.8">
+          <g
+            stroke={pal.crackGlint}
+            strokeOpacity={theme === "morning" ? 0.42 : 0.1}
+            fill="none"
+            strokeWidth="0.8"
+            style={{ transition: svgTransition }}
+          >
             <path d="M 1344 63 L 1226 112 L 1067 184" />
             <path d="M 1346 61 L 1282 211" />
             <path d="M 1344 63 L 1396 189" />
           </g>
 
           {/* Secondary subtle bottom-left stress fracture */}
-          <g stroke="#ffcf7b" strokeOpacity="0.11" fill="none">
+          <g
+            stroke={pal.crackStroke}
+            strokeOpacity={pal.crackOpacity * 0.72}
+            fill="none"
+            style={{ transition: svgTransition }}
+          >
             <path d="M 28 858 L 118 790 L 195 765" strokeWidth="1" />
             <path d="M 28 858 L 82 885" strokeWidth="0.9" />
             <path d="M 118 790 L 145 732" strokeWidth="0.75" />
           </g>
 
           {/* Impact starburst micro-shatter */}
-          <circle cx="1345" cy="62" r="4" fill="#ffcf7b" fillOpacity="0.18" />
-          <circle cx="1345" cy="62" r="11" stroke="#ffcf7b" strokeOpacity="0.15" fill="none" />
+          <circle
+            cx="1345"
+            cy="62"
+            r="4"
+            fill={pal.crackStroke}
+            fillOpacity={pal.crackOpacity}
+            style={{ transition: svgTransition }}
+          />
+          <circle
+            cx="1345"
+            cy="62"
+            r="11"
+            stroke={pal.crackStroke}
+            strokeOpacity={pal.crackOpacity * 0.9}
+            fill="none"
+            style={{ transition: svgTransition }}
+          />
 
           {/* Dead-pixel clusters near bezel edges */}
-          <g fill="#666258" fillOpacity="0.55">
+          <g fill={pal.muted} fillOpacity="0.45" style={{ transition: svgTransition }}>
             <rect x="1332" y="54" width="4" height="4" />
             <rect x="1338" y="58" width="3" height="3" />
             <rect x="1352" y="70" width="4" height="4" />
@@ -357,7 +473,7 @@ export default function BrokenMonitorBackdrop() {
             <rect x="22" y="214" width="3" height="3" />
             <rect x="1410" y="790" width="4" height="4" />
           </g>
-          <g fill="#9dff7a" fillOpacity="0.22">
+          <g fill={pal.accent} fillOpacity="0.22" style={{ transition: svgTransition }}>
             <rect x="1336" y="54" width="2" height="2" />
             <rect x="22" y="210" width="2" height="2" />
           </g>
