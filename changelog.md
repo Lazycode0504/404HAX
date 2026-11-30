@@ -441,3 +441,28 @@
 - **Open Decisions / Next Steps:**
   - Enable Chrome remote debugging if you want automated browser DevTools QA run, or start `cd frontend && npm start` and preview `http://localhost:3000` directly.
 
+---
+
+## [2026-11-30 16:05 IST] — Production Server Started on Port 3000
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Started the built Next.js production server (`npx.cmd next start -p 3000`) outside the sandbox as a persistent background daemon so the user can preview the app directly in their browser.
+- **Changes Made:**
+  - Updated [`changelog.md`](./changelog.md) with server startup record.
+- **Verification / Checks Run:**
+  - Server output observed: `Next.js 16.4.6`, `Local: http://localhost:3000`, `Network: http://192.168.1.35:3000`, `✓ Ready in 249ms`.
+- **Open Decisions / Next Steps:**
+  - User testing live in browser (`http://localhost:3000`); ask `"stop the server"` when finished.
+
+---
+
+## [2026-11-30 16:17 IST] — Phase 0 (Upgraded Hub, Dark Eerie 8-Bit Audio ON Default, Dimmed Morning White & CyberPookies Footer): Workspace Audit & 7-Phase Plan
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Audited repository (`public/` landing & valid pages, `frontend/`, `docs/`, `changelog.md`), confirmed active feature branch `feature/m2-vector-runner-404` (`c2259c7`, `main` untouched), and mapped the exact 7-phase file plan covering the newly authorized `public/` starting hub upgrade, `9px` italic `"made by - CyberPookies"` footer tag, audio-ON-by-default dark eerie 8-bit soundtrack, and dimmed low-brightness Morning White tokens.
+- **Changes Made:**
+  - Logged Phase 0 audit and 7-phase file outline in [`changelog.md`](./changelog.md).
+- **Verification / Checks Run:**
+  - Inspected `public/index.html`, `public/style.css`, `public/archive.html`, `public/status.html`, `public/about.html`, and `changelog.md`.
+  - `git status` & `git branch` confirmed `* feature/m2-vector-runner-404`.
+- **Open Decisions / Next Steps:**
+  - Waiting for user approval to begin **Phase 1: Upgraded & Enlarged Starting Webpage (`public/`) + Footer Tag**.
+
