@@ -93,6 +93,7 @@ export default function Vector404Page() {
     "--m2-accent": pal.accent,
     "--m2-accent-text": pal.accentText,
     "--m2-sun": pal.sunAccent,
+    "--m2-footer": pal.footerText,
     "--m2-shadow": pal.shadow,
   } as CSSProperties;
 
@@ -198,6 +199,10 @@ export default function Vector404Page() {
               />
             </aside>
           </div>
+
+          <footer className={styles.footerBar}>
+            <p className={styles.signatureTag}>made by - CyberPookies</p>
+          </footer>
         </div>
       </main>
     </>

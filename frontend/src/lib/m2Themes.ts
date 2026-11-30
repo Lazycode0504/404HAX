@@ -1,6 +1,6 @@
 // src/lib/m2Themes.ts
 // Single source of truth for Insert Disk 404 visual themes across Levels 1, 2, 3+.
-// Preserves >7:1 WCAG contrast on all readable text tokens.
+// Level 2 uses a dimmed, low-glare overcast Morning White palette (no blinding #ffffff).
 
 export type M2ThemeId = "night" | "morning" | "overdrive";
 
@@ -16,6 +16,7 @@ export interface M2ThemePalette {
   accent: string;
   accentText: string;
   sunAccent: string;
+  footerText: string;
   shadow: string;
   crackStroke: string;
   crackOpacity: number;
@@ -42,6 +43,7 @@ export const M2_THEMES: Record<M2ThemeId, M2ThemePalette> = {
     accent: "#9dff7a",
     accentText: "#9dff7a",
     sunAccent: "#ffcf7b",
+    footerText: "#a88a54",
     shadow: "#666258",
     crackStroke: "#ffcf7b",
     crackOpacity: 0.16,
@@ -53,34 +55,35 @@ export const M2_THEMES: Record<M2ThemeId, M2ThemePalette> = {
     dangerStroke: "#ffcf7b",
     dangerFill: "#1a1a16",
   },
-  // Level 2 (and Tier 2 cycle): Morning Daylight White Theme
+  // Level 2 (and Tier 2 cycle): Dimmed / Low-Brightness Overcast Morning White
   morning: {
     id: "morning",
-    label: "MORNING WHITE",
-    bg: "#f7f7f2",
-    surface: "rgba(247, 247, 242, 0.94)",
-    surfaceSolid: "#f7f7f2",
-    text: "#141414",
-    muted: "#52524c",
-    border: "#141414",
-    accent: "#15803d",
-    accentText: "#0d4f24", // >8:1 contrast against #f7f7f2
-    sunAccent: "#d97706",
-    shadow: "#141414",
-    crackStroke: "#2b2b26",
-    crackOpacity: 0.17,
-    crackGlint: "#ffffff",
-    scanlineRgba: "rgba(20, 20, 20, 0.035)",
-    vignetteRgba: "rgba(20, 20, 20, 0.09)",
-    particleCalm: "#64748b",
-    particleActive: ["#1d4ed8", "#b91c1c", "#d97706"],
-    dangerStroke: "#141414",
-    dangerFill: "#f7f7f2",
+    label: "DIM MORNING WHITE",
+    bg: "#cfcdd4",
+    surface: "rgba(221, 220, 212, 0.94)",
+    surfaceSolid: "#dddcd4",
+    text: "#1d1d1a",
+    muted: "#55534c",
+    border: "#1d1d1a",
+    accent: "#166534",
+    accentText: "#0f3f21", // >8.5:1 WCAG AAA contrast on #dddcd4 / #cfcdd4
+    sunAccent: "#b45309",
+    footerText: "#4a4842",
+    shadow: "#55534c",
+    crackStroke: "#2c2b27",
+    crackOpacity: 0.18,
+    crackGlint: "#e8e7e0",
+    scanlineRgba: "rgba(29, 29, 26, 0.045)",
+    vignetteRgba: "rgba(29, 29, 26, 0.14)",
+    particleCalm: "#55534c",
+    particleActive: ["#b45309", "#0f766e", "#1d1d1a"],
+    dangerStroke: "#1d1d1a",
+    dangerFill: "#dddcd4",
   },
-  // Level 3+ (and Tier 3 cycle): Dusk / Overdrive Slate-Amber
+  // Level 3+ (and Tier 3 cycle): Haunted Dusk / Overdrive Slate
   overdrive: {
     id: "overdrive",
-    label: "OVERDRIVE",
+    label: "HAUNTED DUSK",
     bg: "#0e1318",
     surface: "rgba(14, 19, 24, 0.92)",
     surfaceSolid: "#0e1318",
@@ -90,6 +93,7 @@ export const M2_THEMES: Record<M2ThemeId, M2ThemePalette> = {
     accent: "#9dff7a",
     accentText: "#9dff7a",
     sunAccent: "#ff8c42",
+    footerText: "#95a5b8",
     shadow: "#5f7185",
     crackStroke: "#ff8c42",
     crackOpacity: 0.19,

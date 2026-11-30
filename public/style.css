@@ -1,0 +1,589 @@
+:root {
+  --bg: #1a1a16;
+  --bg-deep: #0f0f0c;
+  --amber: #ffcf7b;
+  --amber-dim: #a88a54;
+  --bezel: #666258;
+  --inode: #9dff7a;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg-deep);
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--amber);
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 207, 123, 0.06), transparent 62%),
+    var(--bg-deep);
+  font-family: "VT323", "IBM Plex Mono", "Courier New", monospace;
+  font-size: 20px;
+  line-height: 1.42;
+  text-shadow: 0 0 6px rgba(255, 207, 123, 0.42);
+  padding: clamp(12px, 2.5vw, 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* Commanding CRT Hardware Cabinet Frame (min(94vw, 1140px), min-height 76vh) */
+.screen {
+  position: relative;
+  width: min(94vw, 1140px);
+  min-height: 76vh;
+  margin: 0 auto;
+  background: var(--bg);
+  border: 3px solid var(--bezel);
+  border-radius: 6px;
+  padding: clamp(20px, 3.5vw, 38px);
+  box-shadow:
+    0 0 0 2px #0f0f0c,
+    0 0 0 4px var(--bezel),
+    0 0 54px rgba(255, 207, 123, 0.14),
+    inset 0 0 72px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: crt-poweron 0.4s ease-out;
+}
+
+@keyframes crt-poweron {
+  from {
+    transform: scaleY(0.03);
+    opacity: 0.45;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 207, 123, 0.06) 0 1px,
+    transparent 1px 3px
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.52));
+  pointer-events: none;
+  z-index: 5;
+}
+
+a {
+  color: var(--inode);
+  text-decoration: none;
+}
+
+a:hover,
+a:focus-visible,
+button:hover {
+  background: var(--inode);
+  color: var(--bg);
+  text-shadow: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--inode);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--amber);
+  color: var(--bg);
+}
+
+/* Top Hardware Bar */
+.bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-items: center;
+  border: 2px solid var(--bezel);
+  background: rgba(0, 0, 0, 0.28);
+  padding: 8px 14px;
+  font-size: 19px;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.bar-title {
+  color: var(--amber);
+  font-weight: bold;
+  letter-spacing: 0.04em;
+}
+
+.bar-status {
+  color: var(--inode);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+}
+
+.bar button.led {
+  background: none;
+  border: 0;
+  color: var(--inode);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.led.on {
+  animation: blink-step 1s steps(1) infinite;
+}
+
+.btn {
+  margin-left: auto;
+  border: 2px solid var(--inode);
+  background: var(--bg);
+  color: var(--inode) !important;
+  padding: 4px 14px;
+  font-weight: bold;
+  text-shadow: none;
+  box-shadow: 3px 3px 0 var(--bezel);
+  transition: transform 80ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  background: var(--inode);
+  color: var(--bg) !important;
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+}
+
+/* Hero Banner & Intro Readout */
+.hero-header {
+  position: relative;
+  z-index: 6;
+  border-bottom: 1px solid var(--bezel);
+  padding-bottom: 14px;
+}
+
+pre.banner {
+  margin: 0 0 10px;
+  font-size: clamp(11px, 1.35vw, 15px);
+  line-height: 1.08;
+  overflow: hidden;
+  color: var(--amber);
+}
+
+h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  margin: 0 0 6px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+p {
+  margin: 6px 0;
+}
+
+/* Double-Bezel Terminal Panels */
+.win {
+  position: relative;
+  z-index: 6;
+  border: 2px solid var(--bezel);
+  margin: 0;
+  background: rgba(0, 0, 0, 0.24);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.win .t {
+  background: var(--amber);
+  color: var(--bg);
+  text-shadow: none;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 12px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.win.win-ok .t {
+  background: var(--inode);
+  color: var(--bg);
+}
+
+.win .c {
+  padding: 16px 18px;
+}
+
+.grid,
+.hub-grid {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .grid,
+  .hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .banner {
+    display: none;
+  }
+}
+
+.section-note {
+  margin: 0 0 12px;
+  font-size: 18px;
+  color: var(--amber-dim);
+  text-shadow: none;
+}
+
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Interactive Route & 404 Cards */
+.route-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 2px solid var(--bezel);
+  background: rgba(26, 26, 22, 0.92);
+  text-shadow: none;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.65);
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.route-card-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.route-arrow {
+  font-weight: bold;
+  letter-spacing: -1px;
+}
+
+.route-name {
+  font-weight: bold;
+  letter-spacing: 0.04em;
+}
+
+.route-path {
+  font-size: 17px;
+  opacity: 0.85;
+}
+
+.route-badge {
+  padding: 1px 8px;
+  font-size: 16px;
+  font-weight: bold;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+
+/* Valid HTTP 200 System Cards */
+.route-card--ok {
+  border-color: var(--inode);
+  color: var(--inode);
+  box-shadow: 3px 3px 0 rgba(157, 255, 122, 0.28);
+}
+
+.route-card--ok:hover,
+.route-card--ok:focus-visible {
+  background: var(--inode);
+  color: var(--bg);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--bezel);
+}
+
+.route-card--ok:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--bezel);
+}
+
+/* Corrupted / Trigger Real HTTP 404 Cards */
+.route-card--err {
+  border-color: var(--amber);
+  color: var(--amber);
+  box-shadow: 3px 3px 0 var(--bezel);
+}
+
+.route-card--err .route-badge {
+  background: var(--amber);
+  color: var(--bg);
+  border-color: var(--amber);
+}
+
+.route-card--err:hover,
+.route-card--err:focus-visible {
+  background: var(--amber);
+  color: var(--bg);
+  border-color: var(--amber);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #fff1cc;
+}
+
+.route-card--err:hover .route-badge,
+.route-card--err:focus-visible .route-badge {
+  background: var(--bg);
+  color: var(--amber);
+  border-color: var(--bg);
+  animation: badge-pulse 0.65s steps(2, start) infinite;
+}
+
+.route-card--err:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--bezel);
+}
+
+@keyframes badge-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Legacy/404.html Shared Utility Classes */
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 2px 4px;
+  color: var(--inode);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+}
+
+.row.hi,
+.row:hover,
+.row:focus-visible {
+  background: var(--inode);
+  color: var(--bg);
+  text-shadow: none;
+}
+
+.err {
+  color: var(--amber);
+}
+
+.err b {
+  background: var(--amber);
+  color: var(--bg);
+  padding: 0 6px;
+  text-shadow: none;
+}
+
+.dim {
+  opacity: 0.82;
+}
+
+.cur {
+  animation: blink-step 1s steps(1) infinite;
+}
+
+@keyframes blink-step {
+  50% {
+    opacity: 0;
+  }
+}
+
+.ok {
+  color: var(--inode);
+}
+
+.fuzzy {
+  border: 1px dashed var(--inode);
+  color: var(--inode);
+  padding: 4px 10px;
+  margin: 8px 0;
+}
+
+.corner {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 14px;
+  height: 14px;
+  background: var(--bezel);
+  opacity: 0.35;
+  z-index: 6;
+}
+
+.corner:hover,
+.corner:focus-visible {
+  opacity: 1;
+  background: var(--inode);
+}
+
+.back {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--amber);
+  color: var(--bg) !important;
+  padding: 6px 16px;
+  font-weight: bold;
+  text-shadow: none;
+  margin-top: 8px;
+  box-shadow: 3px 3px 0 var(--bezel);
+}
+
+pre.f {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.out {
+  max-height: 160px;
+  overflow: auto;
+  margin: 6px 0;
+}
+
+.out p {
+  margin: 0;
+}
+
+.cmd {
+  display: flex;
+  gap: 8px;
+  border-top: 1px solid var(--bezel);
+  padding-top: 8px;
+  align-items: center;
+}
+
+.cmd input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  color: var(--amber);
+  font: inherit;
+  font-size: 20px;
+  caret-color: var(--amber);
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal .win {
+  background: var(--bg);
+  max-width: 560px;
+  width: 100%;
+  margin: 0;
+}
+
+.modal button.x {
+  margin-top: 10px;
+  background: var(--amber);
+  color: var(--bg);
+  border: 0;
+  font: inherit;
+  padding: 2px 14px;
+  cursor: pointer;
+}
+
+/* Status Footer & Centered Theme-Aware Signature Tag */
+.hub-footer {
+  position: relative;
+  z-index: 6;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--bezel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hub-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 18px;
+}
+
+.signature-tag {
+  margin: 0;
+  text-align: center;
+  font-family: "IBM Plex Mono", "Courier New", sans-serif;
+  font-size: 9px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: rgba(255, 207, 123, 0.65);
+  text-shadow: none;
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 8px;
+    font-size: 18px;
+  }
+
+  .screen {
+    width: 100%;
+    padding: 16px 14px;
+  }
+
+  .route-card {
+    padding: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

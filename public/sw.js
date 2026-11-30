@@ -2,7 +2,7 @@
 // Gate 1 Compliance: NEVER intercept or rewrite online HTTP 404 responses into HTTP 200.
 // Only falls back to cached 404 recovery shell when fetch() fails because the browser is offline.
 
-const CACHE_NAME = "insert-disk-404-v1";
+const CACHE_NAME = "insert-disk-404-v2";
 const OFFLINE_404_KEY = "/__offline_404_shell__";
 const VALID_ROUTES = new Set(["/", "/archive", "/status", "/about"]);
 const PRECACHE_URLS = ["/", "/archive", "/status", "/about", "/style.css", "/icon.svg"];

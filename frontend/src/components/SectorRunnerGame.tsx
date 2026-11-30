@@ -149,7 +149,7 @@ function hexToRgb(hex: string): Rgb {
 function toCanvasRgb(themeId: M2ThemeId): CanvasColorsRgb {
   const p = M2_THEMES[themeId];
   return {
-    bg: hexToRgb(p.bg),
+    bg: hexToRgb(p.surfaceSolid),
     text: hexToRgb(p.text),
     muted: hexToRgb(p.muted),
     accent: hexToRgb(p.accent),

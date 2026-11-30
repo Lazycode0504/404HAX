@@ -6,9 +6,9 @@ export const M2_EN_STRINGS: Record<string, string> = {
   "intro.tag": "SYS.BIOS // UNREGISTERED SECTOR DETECTED",
   "intro.message":
     "The requested destination does not exist within the known records. However, an unidentified presence has been detected beneath this entry. The Registry advises against further investigation. Curiosity, as always, remains at your own discretion.",
-  "intro.audio_off": "[♫ AUDIO: OFF]",
-  "intro.audio_on": "[♫ AUDIO: ON]",
-  "intro.audio_aria": "Toggle eerie ambient drone and keystroke sound effects",
+  "intro.audio_off": "[♫ 8-BIT AUDIO: OFF]",
+  "intro.audio_on": "[♫ 8-BIT AUDIO: ON]",
+  "intro.audio_aria": "Toggle eerie ambient drone, typing ticks, and 8-bit soundtrack",
   "intro.skip": "[SKIP >>]",
   "intro.skip_aria": "Skip intro sequence and enter Sector 404",
   "intro.proceed": "[INVESTIGATE SECTOR 404]",

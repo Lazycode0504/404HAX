@@ -466,3 +466,31 @@
 - **Open Decisions / Next Steps:**
   - Waiting for user approval to begin **Phase 1: Upgraded & Enlarged Starting Webpage (`public/`) + Footer Tag**.
 
+---
+
+## [2026-11-30 16:23 IST] — Phases 1–7 Complete: Upgraded Starting Hub (`public/`), Dark Eerie 8-Bit Audio ON Default, Dimmed Morning White & `CyberPookies` Footer
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Implemented all requested Phases 1–7 on `feature/m2-vector-runner-404` (`main`, `server.js`, and existing untracked `404HAX/`/`public/404.html`/`terminal.js`/`_redirects`/`icon.svg` untouched).
+- **Changes Made:**
+  - **Phase 1 — Enlarged Starting Hub (`public/`):**
+    - Redesigned [`public/style.css`](./public/style.css), [`public/index.html`](./public/index.html), [`public/archive.html`](./public/archive.html), [`public/status.html`](./public/status.html), and [`public/about.html`](./public/about.html): expanded frame (`width: min(94vw, 1140px)`, `min-height: 76vh`, spacious padding responsive down to `360px`), double-bezel framing, `DRIVE A:\ RECOVERY TERMINAL // SYSTEM HUB` header, interactive route cards (`>>`, `3px 3px 0` shadow) separating `#9dff7a` HTTP `200` routes from `#ffcf7b` HTTP `404` test cards (all original links preserved), and centered `9px` italic `"made by - CyberPookies"` footer.
+  - **Phase 2 — Dark Eerie 8-Bit Audio ON Default & Intro Toggle:**
+    - Updated [`frontend/src/hooks/useChiptuneAudio.ts`](./frontend/src/hooks/useChiptuneAudio.ts), [`frontend/src/lib/m2Strings.ts`](./frontend/src/lib/m2Strings.ts): `audioEnabled` now initializes `true` (respecting explicit saved `"off"` choice in `localStorage`) with automatic `AudioContext.resume()` + one-time `pointerdown`/`keydown` gesture unlock fallback cleanly handling browser autoplay rules. Replaced chiptune tracks with haunting minor/Phrygian dungeon loops (`108–116 BPM`, detuned hollow square lead, low triangle drone bass, filtered static/glitch percussion) and dark retro SFX (`playWin` minor-to-major resolution chime). Updated labels to `[♫ 8-BIT AUDIO: ON]` / `[♫ 8-BIT AUDIO: OFF]`.
+  - **Phase 3–5 — Dimmed Overcast Morning White Palette & Footer Signature Tag:**
+    - Updated [`frontend/src/lib/m2Themes.ts`](./frontend/src/lib/m2Themes.ts) (`morning` Level 2 switched to low-glare overcast `#cfcdd4` backdrop, `#dddcd4` window/canvas surface, `#1d1d1a` ink/borders, `#55534c` slate, `#b45309` oxidized amber, `#166534` emerald gate, `#0f3f21` >8.5:1 text accent, `#4a4842` footer tint; Level 1 `night` footer `#a88a54`; Level 3+ `overdrive` Haunted Dusk footer `#95a5b8`).
+    - Updated [`frontend/src/components/BrokenMonitorBackdrop.tsx`](./frontend/src/components/BrokenMonitorBackdrop.tsx), [`frontend/src/components/SectorRunnerGame.tsx`](./frontend/src/components/SectorRunnerGame.tsx) (`toCanvasRgb` reads `surfaceSolid`), [`frontend/src/components/Vector404Page.tsx`](./frontend/src/components/Vector404Page.tsx), and [`frontend/src/components/Vector404Page.module.css`](./frontend/src/components/Vector404Page.module.css) (`filter 1.4s ease` transition + `9px` italic `made by - CyberPookies` theme-synced footer).
+  - **Phase 6 — Offline Service Worker Cache Bump:**
+    - Bumped `CACHE_NAME` to `"insert-disk-404-v2"` in [`public/sw.js`](./public/sw.js) so upgraded `public/` hub files and new Next.js chunks precache cleanly offline while preserving real online HTTP `404` status.
+  - **Tests Updated:** Updated [`frontend/src/lib/m2Themes.test.ts`](./frontend/src/lib/m2Themes.test.ts) assertions to cover dimmed overcast Morning White tokens, `footerText`, and intro audio labels.
+- **Verification / Checks Run:**
+  - `npx.cmd tsc --noEmit` (`frontend/`): exit `0`.
+  - `npm test` (`frontend/`, Vitest): `2` files, `15` tests passed.
+  - `npm run build` (`frontend/`, Next.js 16.4.6): exit `0`, generated all `10` static routes/pages.
+  - HTTP/SSR/SW Probe (`probe_hub_and_404.mjs` on `next start -p 3199`):
+    - `/`, `/archive`, `/status`, `/about`, `/style.css`, `/icon.svg`, `/sw.js` -> HTTP `200` (`/` & subpages include `made by - CyberPookies`, `/style.css` includes `min(94vw, 1140px)` + `min-height: 76vh`, `/sw.js` includes `insert-disk-404-v2`).
+    - `/missing-sector`, `/deep/lost/directory`, `/archve`, `/sector-13`, `/archive/recovery_log.txt`, `/status/errors/404` -> HTTP `404` (`AUDIO_ON_DEFAULT=true`, `HAS_CYBER=true`, `HAS_GUESTBOOK=true`).
+    - All `9` extracted `/_next/static/chunks/*.css|js` URLs returned HTTP `200`.
+  - Live interactive Chrome DevTools check was not run here (Chrome remote debugging `DevToolsActivePort` not active in host environment from prior Phase 6 attempt).
+- **Open Decisions / Next Steps:**
+  - Ask `"run the server"` when ready to preview the rebuilt production build on `http://localhost:3000`, or review in Chrome directly.
+

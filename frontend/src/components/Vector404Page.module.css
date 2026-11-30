@@ -14,7 +14,7 @@
   font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
   font-variant-numeric: tabular-nums;
   color: var(--m2-text, #ffcf7b);
-  transition: color 1.4s ease;
+  transition: color 1.4s ease, filter 1.4s ease;
 }
 
 .layerRoot[data-theme="morning"] {
@@ -197,6 +197,22 @@
   transition: color 1.4s ease, border-color 1.4s ease;
 }
 
+.footerBar {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.2rem;
+}
+
+.signatureTag {
+  margin: 0;
+  font-size: 9px;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: var(--m2-footer, #a88a54);
+  text-shadow: none;
+  transition: color 1.4s ease;
+}
+
 @media (max-width: 480px) {
   .layerRoot {
     padding: 0.65rem;
@@ -217,7 +233,8 @@
   .actionBtn,
   .gamePane,
   .chatPane,
-  .legendRow {
+  .legendRow,
+  .signatureTag {
     transition: none !important;
   }
 }

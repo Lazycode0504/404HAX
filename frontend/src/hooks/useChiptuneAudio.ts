@@ -1,84 +1,83 @@
 "use client";
 // src/hooks/useChiptuneAudio.ts
 // Zero-dependency Web Audio API synthesizer:
-// - Eerie dark ambient drone + static crackle & mechanical keystroke ticks for IntroSequence
-// - Theme-reactive 8-bit NES/GameBoy chiptune background music loop
-// - Crisp 8-bit SFX (jump, slide, hit, win, click)
-// Strictly muted (OFF) by default until explicit user toggle.
+// - Starts ON by default (honoring explicit saved mute in localStorage) with seamless first-gesture resume
+// - Intro screen eerie dark drone + static crackle + mechanical typing ticks
+// - Haunting minor/Phrygian 8-bit haunted-cartridge OST (108–116 BPM) + dark retro SFX
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { M2ThemeId } from "@/lib/m2Themes";
 
 const AUDIO_PREF_KEY = "insert_disk_404_audio_pref";
-const LOOKAHEAD_SECONDS = 0.14;
-const SCHEDULER_INTERVAL_MS = 40;
+const LOOKAHEAD_SECONDS = 0.16;
+const SCHEDULER_INTERVAL_MS = 45;
 
 export type AudioMode = "intro" | "game";
 
-// Level 1 Night CRT: 140 BPM minor chiptune melody & bass (Hz, 0 = rest)
-const NIGHT_LEAD: number[] = [
-  440.0, 0, 523.25, 659.25, 587.33, 523.25, 440.0, 392.0,
-  440.0, 0, 523.25, 659.25, 783.99, 659.25, 587.33, 0,
-  698.46, 0, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25,
-  493.88, 440.0, 392.0, 440.0, 523.25, 0, 440.0, 0,
+// Level 1 Night CRT (108 BPM): Eerie A Phrygian haunted-cartridge motif (A, Bb, C, C#, D, E, F, G)
+const NIGHT_EERIE_LEAD: number[] = [
+  440.0, 0, 523.25, 0, 466.16, 440.0, 0, 329.63,
+  349.23, 0, 466.16, 440.0, 0, 0, 293.66, 0,
+  440.0, 523.25, 698.46, 0, 659.25, 0, 587.33, 523.25,
+  466.16, 440.0, 0, 415.30, 440.0, 0, 0, 0,
 ];
 
-const NIGHT_BASS: number[] = [
-  110.0, 220.0, 110.0, 220.0, 110.0, 220.0, 110.0, 196.0,
-  110.0, 220.0, 110.0, 220.0, 130.81, 261.63, 146.83, 196.0,
-  174.61, 349.23, 174.61, 349.23, 130.81, 261.63, 130.81, 261.63,
-  98.0, 196.0, 123.47, 246.94, 110.0, 220.0, 110.0, 0,
+const NIGHT_EERIE_BASS: number[] = [
+  55.0, 55.0, 110.0, 0, 58.27, 58.27, 116.54, 0,
+  55.0, 55.0, 82.41, 0, 73.42, 0, 58.27, 0,
+  55.0, 0, 110.0, 55.0, 87.31, 0, 82.41, 0,
+  58.27, 0, 55.0, 0, 51.91, 0, 55.0, 0,
 ];
 
-// Level 2 Morning White: 148 BPM brighter major-pentatonic daylight theme
-const MORNING_LEAD: number[] = [
-  523.25, 0, 659.25, 783.99, 880.0, 783.99, 659.25, 587.33,
-  523.25, 0, 659.25, 783.99, 1046.5, 880.0, 783.99, 0,
-  698.46, 783.99, 880.0, 783.99, 659.25, 587.33, 523.25, 587.33,
-  659.25, 783.99, 659.25, 587.33, 523.25, 0, 523.25, 0,
+// Level 2 Dimmed Morning White (112 BPM): Sparse misty overcast Phrygian dread & hollow bell intervals
+const MORNING_EERIE_LEAD: number[] = [
+  523.25, 0, 466.16, 0, 440.0, 0, 659.25, 0,
+  587.33, 0, 466.16, 440.0, 349.23, 0, 0, 0,
+  698.46, 0, 659.25, 0, 466.16, 523.25, 440.0, 0,
+  415.30, 0, 349.23, 329.63, 293.66, 0, 0, 0,
 ];
 
-const MORNING_BASS: number[] = [
-  130.81, 261.63, 130.81, 261.63, 146.83, 293.66, 146.83, 293.66,
-  130.81, 261.63, 164.81, 329.63, 196.0, 392.0, 196.0, 293.66,
-  174.61, 349.23, 174.61, 349.23, 164.81, 329.63, 146.83, 293.66,
-  130.81, 261.63, 196.0, 392.0, 130.81, 261.63, 130.81, 0,
+const MORNING_EERIE_BASS: number[] = [
+  73.42, 0, 73.42, 146.83, 58.27, 0, 116.54, 0,
+  65.41, 0, 87.31, 0, 55.0, 0, 55.0, 0,
+  73.42, 0, 146.83, 0, 58.27, 0, 55.0, 0,
+  51.91, 0, 58.27, 0, 55.0, 0, 49.0, 0,
 ];
 
-// Level 3+ Overdrive: 156 BPM high-energy octave-driven synth line
-const OVERDRIVE_LEAD: number[] = [
-  440.0, 880.0, 523.25, 659.25, 783.99, 659.25, 880.0, 523.25,
-  440.0, 880.0, 659.25, 783.99, 1046.5, 987.77, 880.0, 659.25,
-  587.33, 880.0, 698.46, 880.0, 659.25, 783.99, 587.33, 523.25,
-  493.88, 659.25, 783.99, 659.25, 523.25, 440.0, 392.0, 440.0,
+// Level 3+ Haunted Dusk / Overdrive (116 BPM): Tense underground dungeon pulse with dissonant tritone drops
+const OVERDRIVE_EERIE_LEAD: number[] = [
+  440.0, 622.25, 0, 440.0, 659.25, 0, 466.16, 440.0,
+  698.46, 0, 659.25, 622.25, 587.33, 0, 466.16, 0,
+  440.0, 880.0, 0, 698.46, 622.25, 0, 587.33, 466.16,
+  440.0, 415.30, 349.23, 0, 329.63, 0, 440.0, 0,
 ];
 
-const OVERDRIVE_BASS: number[] = [
-  110.0, 110.0, 220.0, 110.0, 130.81, 130.81, 261.63, 130.81,
-  110.0, 110.0, 220.0, 110.0, 164.81, 329.63, 196.0, 164.81,
-  146.83, 146.83, 293.66, 146.83, 130.81, 261.63, 146.83, 196.0,
-  123.47, 246.94, 164.81, 329.63, 110.0, 220.0, 98.0, 110.0,
+const OVERDRIVE_EERIE_BASS: number[] = [
+  55.0, 110.0, 55.0, 58.27, 55.0, 110.0, 77.78, 0,
+  58.27, 116.54, 58.27, 0, 73.42, 0, 58.27, 0,
+  55.0, 110.0, 65.41, 55.0, 77.78, 0, 82.41, 0,
+  58.27, 0, 51.91, 0, 55.0, 55.0, 49.0, 0,
 ];
 
 function getTrackForTheme(theme: M2ThemeId) {
   if (theme === "morning") {
     return {
-      lead: MORNING_LEAD,
-      bass: MORNING_BASS,
-      stepSec: 60 / 148 / 2,
+      lead: MORNING_EERIE_LEAD,
+      bass: MORNING_EERIE_BASS,
+      stepSec: 60 / 112 / 2,
     };
   }
   if (theme === "overdrive") {
     return {
-      lead: OVERDRIVE_LEAD,
-      bass: OVERDRIVE_BASS,
-      stepSec: 60 / 156 / 2,
+      lead: OVERDRIVE_EERIE_LEAD,
+      bass: OVERDRIVE_EERIE_BASS,
+      stepSec: 60 / 116 / 2,
     };
   }
   return {
-    lead: NIGHT_LEAD,
-    bass: NIGHT_BASS,
-    stepSec: 60 / 140 / 2,
+    lead: NIGHT_EERIE_LEAD,
+    bass: NIGHT_EERIE_BASS,
+    stepSec: 60 / 108 / 2,
   };
 }
 
@@ -107,7 +106,7 @@ function getAudioContextCtor(): typeof AudioContext | null {
   return w.AudioContext ?? w.webkitAudioContext ?? null;
 }
 
-function createNoiseBuffer(ctx: AudioContext, seconds = 1.5): AudioBuffer {
+function createNoiseBuffer(ctx: AudioContext, seconds = 1.6): AudioBuffer {
   const length = Math.floor(ctx.sampleRate * seconds);
   const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -126,10 +125,10 @@ interface IntroAmbienceNodes {
 }
 
 export function useChiptuneAudio(): UseChiptuneAudioResult {
-  // Always initialize muted OFF by default to comply with autoplay & Gate 4 safety rules
-  const [audioEnabled, setAudioEnabled] = useState(false);
+  // Default ON unless explicitly muted in localStorage
+  const [audioEnabled, setAudioEnabled] = useState(true);
 
-  const enabledRef = useRef(false);
+  const enabledRef = useRef(true);
   const pausedRef = useRef(false);
   const modeRef = useRef<AudioMode>("intro");
   const themeRef = useRef<M2ThemeId>("night");
@@ -150,24 +149,28 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     if (!Ctor) return null;
 
     if (!ctxRef.current) {
-      const ctx = new Ctor();
-      const master = ctx.createGain();
-      const music = ctx.createGain();
-      const sfx = ctx.createGain();
+      try {
+        const ctx = new Ctor();
+        const master = ctx.createGain();
+        const music = ctx.createGain();
+        const sfx = ctx.createGain();
 
-      master.gain.value = 0.36;
-      music.gain.value = 0.24;
-      sfx.gain.value = 0.65;
+        master.gain.value = enabledRef.current ? 0.36 : 0;
+        music.gain.value = 0.28;
+        sfx.gain.value = 0.65;
 
-      music.connect(master);
-      sfx.connect(master);
-      master.connect(ctx.destination);
+        music.connect(master);
+        sfx.connect(master);
+        master.connect(ctx.destination);
 
-      ctxRef.current = ctx;
-      masterGainRef.current = master;
-      musicGainRef.current = music;
-      sfxGainRef.current = sfx;
-      noiseBufferRef.current = createNoiseBuffer(ctx, 1.5);
+        ctxRef.current = ctx;
+        masterGainRef.current = master;
+        musicGainRef.current = music;
+        sfxGainRef.current = sfx;
+        noiseBufferRef.current = createNoiseBuffer(ctx, 1.6);
+      } catch {
+        return null;
+      }
     }
 
     return ctxRef.current;
@@ -189,7 +192,7 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
       nodes.oscSub.stop(now + 0.2);
       nodes.staticSrc.stop(now + 0.2);
     } catch {
-      // Ignore already stopped oscillators
+      // Ignore stopped nodes
     }
   }, []);
 
@@ -207,13 +210,12 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     const now = ctx.currentTime;
     const bus = ctx.createGain();
     bus.gain.setValueAtTime(0.0001, now);
-    bus.gain.linearRampToValueAtTime(0.28, now + 0.45);
+    bus.gain.linearRampToValueAtTime(0.30, now + 0.45);
     bus.connect(master);
 
-    // Eerie dark drone: detuned low oscillators through lowpass filter
     const droneFilter = ctx.createBiquadFilter();
     droneFilter.type = "lowpass";
-    droneFilter.frequency.setValueAtTime(190, now);
+    droneFilter.frequency.setValueAtTime(175, now);
     droneFilter.connect(bus);
 
     const oscA = ctx.createOscillator();
@@ -226,7 +228,7 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
 
     const oscB = ctx.createOscillator();
     oscB.type = "triangle";
-    oscB.frequency.setValueAtTime(55.65, now); // slow eerie beating
+    oscB.frequency.setValueAtTime(55.7, now);
     const gB = ctx.createGain();
     gB.gain.value = 0.28;
     oscB.connect(gB);
@@ -234,23 +236,22 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
 
     const oscSub = ctx.createOscillator();
     oscSub.type = "sine";
-    oscSub.frequency.setValueAtTime(82.41, now); // eerie fifth undertone
+    oscSub.frequency.setValueAtTime(77.78, now); // Dark tritone tension
     const gSub = ctx.createGain();
     gSub.gain.value = 0.16;
     oscSub.connect(gSub);
     gSub.connect(droneFilter);
 
-    // Faint filtered static crackle bed
     const staticSrc = ctx.createBufferSource();
     if (noiseBuf) {
       staticSrc.buffer = noiseBuf;
       staticSrc.loop = true;
       const staticFilter = ctx.createBiquadFilter();
       staticFilter.type = "bandpass";
-      staticFilter.frequency.setValueAtTime(2400, now);
-      staticFilter.Q.setValueAtTime(2.5, now);
+      staticFilter.frequency.setValueAtTime(2100, now);
+      staticFilter.Q.setValueAtTime(2.6, now);
       const gStatic = ctx.createGain();
-      gStatic.gain.value = 0.055;
+      gStatic.gain.value = 0.05;
       staticSrc.connect(staticFilter);
       staticFilter.connect(gStatic);
       gStatic.connect(bus);
@@ -264,7 +265,7 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     introNodesRef.current = { oscA, oscB, oscSub, staticSrc, bus };
   }, [ensureAudioGraph]);
 
-  const scheduleChiptuneStep = useCallback(
+  const scheduleDarkChiptuneStep = useCallback(
     (step: number, when: number, stepSec: number, lead: number[], bass: number[]) => {
       const ctx = ctxRef.current;
       const musicGain = musicGainRef.current;
@@ -277,51 +278,73 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
       const leadFreq = lead[idx];
       const bassFreq = bass[idx];
 
+      // Haunting hollow detuned square lead
       if (leadFreq > 0) {
-        const osc = ctx.createOscillator();
+        const toneFilter = ctx.createBiquadFilter();
+        toneFilter.type = "lowpass";
+        toneFilter.frequency.setValueAtTime(1750, when);
+        toneFilter.connect(musicGain);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
         const env = ctx.createGain();
-        osc.type = "square";
-        osc.frequency.setValueAtTime(leadFreq, when);
+
+        osc1.type = "square";
+        osc2.type = "square";
+        osc1.frequency.setValueAtTime(leadFreq, when);
+        osc2.frequency.setValueAtTime(leadFreq * 1.0045, when); // eerie ghost detune
+
         env.gain.setValueAtTime(0.0001, when);
-        env.gain.linearRampToValueAtTime(0.14, when + 0.01);
-        env.gain.exponentialRampToValueAtTime(0.001, when + stepSec * 0.85);
-        osc.connect(env);
-        env.connect(musicGain);
-        osc.start(when);
-        osc.stop(when + stepSec * 0.9);
+        env.gain.linearRampToValueAtTime(0.09, when + 0.02);
+        env.gain.exponentialRampToValueAtTime(0.001, when + stepSec * 0.92);
+
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.55;
+
+        osc1.connect(env);
+        osc2.connect(g2);
+        g2.connect(env);
+        env.connect(toneFilter);
+
+        osc1.start(when);
+        osc2.start(when);
+        osc1.stop(when + stepSec * 0.96);
+        osc2.stop(when + stepSec * 0.96);
       }
 
+      // Deep ominous low triangle drone / ostinato bass
       if (bassFreq > 0) {
         const osc = ctx.createOscillator();
         const env = ctx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(bassFreq, when);
         env.gain.setValueAtTime(0.0001, when);
-        env.gain.linearRampToValueAtTime(0.24, when + 0.008);
-        env.gain.exponentialRampToValueAtTime(0.001, when + stepSec * 0.92);
+        env.gain.linearRampToValueAtTime(0.28, when + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.001, when + stepSec * 1.15);
         osc.connect(env);
         env.connect(musicGain);
         osc.start(when);
-        osc.stop(when + stepSec * 0.95);
+        osc.stop(when + stepSec * 1.2);
       }
 
-      if (noiseBuf) {
-        const isSnare = idx % 4 === 2;
+      // Faint low-pass static ticks & ghostly glitch percussion
+      if (noiseBuf && (idx % 4 === 2 || idx % 8 === 7)) {
+        const isGlitchTick = idx % 8 === 7;
         const src = ctx.createBufferSource();
         src.buffer = noiseBuf;
         const filter = ctx.createBiquadFilter();
-        filter.type = isSnare ? "bandpass" : "highpass";
-        filter.frequency.setValueAtTime(isSnare ? 1900 : 5800, when);
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(isGlitchTick ? 2400 : 1200, when);
 
         const env = ctx.createGain();
-        env.gain.setValueAtTime(isSnare ? 0.14 : 0.05, when);
-        env.gain.exponentialRampToValueAtTime(0.001, when + (isSnare ? 0.09 : 0.035));
+        env.gain.setValueAtTime(isGlitchTick ? 0.055 : 0.08, when);
+        env.gain.exponentialRampToValueAtTime(0.001, when + (isGlitchTick ? 0.035 : 0.08));
 
         src.connect(filter);
         filter.connect(env);
         env.connect(musicGain);
         src.start(when);
-        src.stop(when + 0.1);
+        src.stop(when + 0.09);
       }
     },
     []
@@ -340,17 +363,23 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     if (!ctx) return;
 
     stopScheduler();
-    nextNoteTimeRef.current = ctx.currentTime + 0.03;
+    nextNoteTimeRef.current = ctx.currentTime + 0.04;
 
     schedulerIdRef.current = window.setInterval(() => {
       const activeCtx = ctxRef.current;
-      if (!activeCtx || !enabledRef.current || pausedRef.current || modeRef.current !== "game") {
+      if (
+        !activeCtx ||
+        activeCtx.state !== "running" ||
+        !enabledRef.current ||
+        pausedRef.current ||
+        modeRef.current !== "game"
+      ) {
         return;
       }
 
       const track = getTrackForTheme(themeRef.current);
       while (nextNoteTimeRef.current < activeCtx.currentTime + LOOKAHEAD_SECONDS) {
-        scheduleChiptuneStep(
+        scheduleDarkChiptuneStep(
           stepIndexRef.current,
           nextNoteTimeRef.current,
           track.stepSec,
@@ -361,7 +390,73 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
         stepIndexRef.current = (stepIndexRef.current + 1) % track.lead.length;
       }
     }, SCHEDULER_INTERVAL_MS);
-  }, [ensureAudioGraph, scheduleChiptuneStep, stopScheduler]);
+  }, [ensureAudioGraph, scheduleDarkChiptuneStep, stopScheduler]);
+
+  const resumeAndStartActive = useCallback(() => {
+    if (!enabledRef.current) return;
+    const ctx = ensureAudioGraph();
+    if (!ctx) return;
+
+    const activate = () => {
+      if (!enabledRef.current) return;
+      if (masterGainRef.current) {
+        masterGainRef.current.gain.setValueAtTime(0.36, ctx.currentTime);
+      }
+      if (modeRef.current === "intro") {
+        startIntroAmbience();
+      } else {
+        startScheduler();
+      }
+    };
+
+    if (ctx.state === "running") {
+      activate();
+    } else {
+      ctx
+        .resume()
+        .then(activate)
+        .catch(() => {
+          // Suspended until browser gesture; handled cleanly by one-time unlock listener
+        });
+    }
+  }, [ensureAudioGraph, startIntroAmbience, startScheduler]);
+
+  // Initialize saved preference cleanly & attach one-time pointerdown/keydown AudioContext unlock
+  useEffect(() => {
+    let savedMuted = false;
+    try {
+      savedMuted = window.localStorage.getItem(AUDIO_PREF_KEY) === "off";
+    } catch {
+      savedMuted = false;
+    }
+
+    if (savedMuted) {
+      enabledRef.current = false;
+      setAudioEnabled(false);
+      return;
+    }
+
+    enabledRef.current = true;
+    setAudioEnabled(true);
+    resumeAndStartActive();
+
+    const onFirstGesture = () => {
+      if (!enabledRef.current) return;
+      resumeAndStartActive();
+      if (ctxRef.current?.state === "running") {
+        window.removeEventListener("pointerdown", onFirstGesture);
+        window.removeEventListener("keydown", onFirstGesture);
+      }
+    };
+
+    window.addEventListener("pointerdown", onFirstGesture, { passive: true });
+    window.addEventListener("keydown", onFirstGesture, { passive: true });
+
+    return () => {
+      window.removeEventListener("pointerdown", onFirstGesture);
+      window.removeEventListener("keydown", onFirstGesture);
+    };
+  }, [resumeAndStartActive]);
 
   const toggleAudio = useCallback(() => {
     const next = !enabledRef.current;
@@ -375,20 +470,7 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     }
 
     if (next) {
-      const ctx = ensureAudioGraph();
-      if (ctx) {
-        if (masterGainRef.current) {
-          masterGainRef.current.gain.setValueAtTime(0.36, ctx.currentTime);
-        }
-        if (ctx.state === "suspended") {
-          ctx.resume().catch(() => {});
-        }
-        if (modeRef.current === "intro") {
-          startIntroAmbience();
-        } else {
-          startScheduler();
-        }
-      }
+      resumeAndStartActive();
     } else {
       stopScheduler();
       stopIntroAmbience();
@@ -402,7 +484,7 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
         }
       }
     }
-  }, [ensureAudioGraph, startIntroAmbience, startScheduler, stopIntroAmbience, stopScheduler]);
+  }, [resumeAndStartActive, stopIntroAmbience, stopScheduler]);
 
   const setAudioMode = useCallback(
     (mode: AudioMode) => {
@@ -429,39 +511,46 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     pausedRef.current = paused;
     const ctx = ctxRef.current;
     if (!ctx || !musicGainRef.current) return;
-    musicGainRef.current.gain.setValueAtTime(paused ? 0 : 0.24, ctx.currentTime);
+    musicGainRef.current.gain.setValueAtTime(paused ? 0 : 0.28, ctx.currentTime);
   }, []);
 
-  const playTypeTick = useCallback(() => {
-    if (!enabledRef.current) return;
+  const ensureUnlockedForSfx = useCallback((): AudioContext | null => {
+    if (!enabledRef.current) return null;
     const ctx = ensureAudioGraph();
+    if (!ctx) return null;
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+    return ctx;
+  }, [ensureAudioGraph]);
+
+  const playTypeTick = useCallback(() => {
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     const noiseBuf = noiseBufferRef.current;
-    if (!ctx || !sfxGain) return;
+    if (!ctx || !sfxGain || ctx.state !== "running") return;
 
     const now = ctx.currentTime;
-    const pitch = 980 + Math.random() * 240;
-
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = "square";
-    osc.frequency.setValueAtTime(pitch, now);
-    osc.frequency.exponentialRampToValueAtTime(420, now + 0.018);
-    env.gain.setValueAtTime(0.085, now);
+    osc.frequency.setValueAtTime(840 + Math.random() * 190, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.018);
+    env.gain.setValueAtTime(0.08, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
     osc.connect(env);
     env.connect(sfxGain);
     osc.start(now);
-    osc.stop(now + 0.024);
+    osc.stop(now + 0.025);
 
     if (noiseBuf) {
       const src = ctx.createBufferSource();
       src.buffer = noiseBuf;
       const filter = ctx.createBiquadFilter();
-      filter.type = "highpass";
-      filter.frequency.setValueAtTime(3400, now);
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2800, now);
       const nEnv = ctx.createGain();
-      nEnv.gain.setValueAtTime(0.075, now);
+      nEnv.gain.setValueAtTime(0.065, now);
       nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.012);
       src.connect(filter);
       filter.connect(nEnv);
@@ -469,51 +558,61 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
       src.start(now);
       src.stop(now + 0.015);
     }
-  }, [ensureAudioGraph]);
+  }, [ensureUnlockedForSfx]);
 
+  // Tight hollow 8-bit upward sweep
   const playJump = useCallback(() => {
-    if (!enabledRef.current) return;
-    const ctx = ensureAudioGraph();
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     if (!ctx || !sfxGain) return;
 
     const now = ctx.currentTime;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1900, now);
+    filter.connect(sfxGain);
+
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = "square";
-    osc.frequency.setValueAtTime(240, now);
-    osc.frequency.exponentialRampToValueAtTime(640, now + 0.11);
-    env.gain.setValueAtTime(0.18, now);
+    osc.frequency.setValueAtTime(195, now);
+    osc.frequency.exponentialRampToValueAtTime(510, now + 0.11);
+    env.gain.setValueAtTime(0.16, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     osc.connect(env);
-    env.connect(sfxGain);
+    env.connect(filter);
     osc.start(now);
     osc.stop(now + 0.13);
-  }, [ensureAudioGraph]);
+  }, [ensureUnlockedForSfx]);
 
+  // Low filtered retro swoosh
   const playSlide = useCallback(() => {
-    if (!enabledRef.current) return;
-    const ctx = ensureAudioGraph();
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     if (!ctx || !sfxGain) return;
 
     const now = ctx.currentTime;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(750, now);
+    filter.connect(sfxGain);
+
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(420, now);
-    osc.frequency.exponentialRampToValueAtTime(125, now + 0.1);
-    env.gain.setValueAtTime(0.22, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(290, now);
+    osc.frequency.exponentialRampToValueAtTime(84, now + 0.11);
+    env.gain.setValueAtTime(0.20, now);
+    env.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
     osc.connect(env);
-    env.connect(sfxGain);
+    env.connect(filter);
     osc.start(now);
-    osc.stop(now + 0.12);
-  }, [ensureAudioGraph]);
+    osc.stop(now + 0.13);
+  }, [ensureUnlockedForSfx]);
 
+  // Crunchy distorted 8-bit static crash + low thud
   const playHit = useCallback(() => {
-    if (!enabledRef.current) return;
-    const ctx = ensureAudioGraph();
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     const noiseBuf = noiseBufferRef.current;
     if (!ctx || !sfxGain) return;
@@ -521,62 +620,60 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const oscEnv = ctx.createGain();
-    osc.type = "square";
-    osc.frequency.setValueAtTime(150, now);
-    osc.frequency.exponentialRampToValueAtTime(48, now + 0.2);
-    oscEnv.gain.setValueAtTime(0.28, now);
-    oscEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(128, now);
+    osc.frequency.exponentialRampToValueAtTime(40, now + 0.24);
+    oscEnv.gain.setValueAtTime(0.30, now);
+    oscEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
     osc.connect(oscEnv);
     oscEnv.connect(sfxGain);
     osc.start(now);
-    osc.stop(now + 0.23);
+    osc.stop(now + 0.26);
 
     if (noiseBuf) {
       const src = ctx.createBufferSource();
       src.buffer = noiseBuf;
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1100, now);
+      filter.frequency.setValueAtTime(980, now);
       const nEnv = ctx.createGain();
-      nEnv.gain.setValueAtTime(0.24, now);
-      nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      nEnv.gain.setValueAtTime(0.28, now);
+      nEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
       src.connect(filter);
       filter.connect(nEnv);
       nEnv.connect(sfxGain);
       src.start(now);
-      src.stop(now + 0.17);
+      src.stop(now + 0.2);
     }
-  }, [ensureAudioGraph]);
+  }, [ensureUnlockedForSfx]);
 
+  // Mysterious resonant minor-to-major 8-bit resolution chime
   const playWin = useCallback(() => {
-    if (!enabledRef.current) return;
-    const ctx = ensureAudioGraph();
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     if (!ctx || !sfxGain) return;
 
-    const notes = [440, 523.25, 659.25, 880, 783.99, 1046.5];
+    const notes = [329.63, 440.0, 523.25, 493.88, 659.25, 830.61, 880.0];
     const now = ctx.currentTime;
     notes.forEach((freq, idx) => {
-      const start = now + idx * 0.085;
+      const start = now + idx * 0.105;
+      const isLast = idx === notes.length - 1;
       const osc = ctx.createOscillator();
       const env = ctx.createGain();
       osc.type = "square";
       osc.frequency.setValueAtTime(freq, start);
-      env.gain.setValueAtTime(0.2, start);
-      env.gain.exponentialRampToValueAtTime(
-        0.001,
-        start + (idx === notes.length - 1 ? 0.35 : 0.1)
-      );
+      env.gain.setValueAtTime(0.16, start);
+      env.gain.exponentialRampToValueAtTime(0.001, start + (isLast ? 0.45 : 0.13));
       osc.connect(env);
       env.connect(sfxGain);
       osc.start(start);
-      osc.stop(start + (idx === notes.length - 1 ? 0.37 : 0.12));
+      osc.stop(start + (isLast ? 0.48 : 0.15));
     });
-  }, [ensureAudioGraph]);
+  }, [ensureUnlockedForSfx]);
 
+  // Crisp dark terminal blip
   const playClick = useCallback(() => {
-    if (!enabledRef.current) return;
-    const ctx = ensureAudioGraph();
+    const ctx = ensureUnlockedForSfx();
     const sfxGain = sfxGainRef.current;
     if (!ctx || !sfxGain) return;
 
@@ -584,15 +681,15 @@ export function useChiptuneAudio(): UseChiptuneAudioResult {
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = "square";
-    osc.frequency.setValueAtTime(880, now);
-    osc.frequency.setValueAtTime(660, now + 0.015);
-    env.gain.setValueAtTime(0.11, now);
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.setValueAtTime(480, now + 0.015);
+    env.gain.setValueAtTime(0.10, now);
     env.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     osc.connect(env);
     env.connect(sfxGain);
     osc.start(now);
     osc.stop(now + 0.045);
-  }, [ensureAudioGraph]);
+  }, [ensureUnlockedForSfx]);
 
   useEffect(() => {
     return () => {

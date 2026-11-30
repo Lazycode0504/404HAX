@@ -348,7 +348,7 @@ export default function BrokenMonitorBackdrop({
 
   const bgTransition = prefersReduced
     ? "none"
-    : "background-color 1.4s ease, color 1.4s ease";
+    : "background-color 1.4s ease, color 1.4s ease, filter 1.4s ease";
   const svgTransition = prefersReduced
     ? "none"
     : "stroke 1.4s ease, fill 1.4s ease, stroke-opacity 1.4s ease";
