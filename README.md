@@ -15,20 +15,17 @@
 [![Vitest](https://img.shields.io/badge/Vitest-15_Tests_Passing-6E9F18?logo=vitest&logoColor=white)](frontend/vitest.config.ts)
 [![Hackathon](https://img.shields.io/badge/haX.baby_404-Transmission_%23002-1A1A16?labelColor=FFCF7B)](docs/PROJECT.md)
 [![Team](https://img.shields.io/badge/Team-CyberPookies-166534)](docs/PROJECT.md)
-<!-- TODO: Replace URL below with your final deployed Vercel URL -->
-[![Live App](https://img.shields.io/badge/Live_App-Deploy_on_Vercel-10B981?logo=vercel&logoColor=white)](#run-it-yourself)
+[![Live App](https://img.shields.io/badge/Live_App-404--hax--eta.vercel.app-10B981?logo=vercel&logoColor=white)](https://404-hax-eta.vercel.app/)
 
 **haX.baby 404 Hackathon (Transmission #002)** · *FILE 04-C: Old Computer ("Insert Disk 404")*
 
 <br />
 
-<!-- TODO: Capture a screenshot of the 404 workspace and save it at docs/assets/hero-404.png -->
-<img src="docs/assets/hero-404.png" alt="Insert Disk 404 Cracked-CRT Vector Runner and Guestbook Interface" width="100%" />
+<img src="docs/assets/hero-404.jpg" alt="Insert Disk 404 Cracked-CRT Vector Runner and Guestbook Interface" width="100%" />
 
 <br />
 
-<!-- TODO: Update both links below with your final deployed Vercel domain before submission -->
-### Live Working App: `https://your-deployment.vercel.app/` · Direct 404 Demo Route: `https://your-deployment.vercel.app/deep/missing/sector`
+### Live Working App: [https://404-hax-eta.vercel.app/](https://404-hax-eta.vercel.app/) · Direct 404 Demo Route: [https://404-hax-eta.vercel.app/deep/missing/sector](https://404-hax-eta.vercel.app/deep/missing/sector)
 
 </div>
 
