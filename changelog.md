@@ -395,3 +395,15 @@
   - `git status` & `git branch` confirmed `public/` and `server.js` completely untouched and nothing committed or pushed to `main`.
 - **Open Decisions / Next Steps:**
   - Ready for user preview or explicit merge/push instruction when ready.
+
+---
+
+## [2026-11-30 15:48 IST] — Phase 0 (Multi-Level Vector Runner, Intro, Audio, Guestbook & Offline Mode): Workspace Audit & 6-Phase Plan
+- **Actor:** Antigravity (AI Coding Assistant)
+- **Scope:** Audited current workspace (`public/`, `server.js`, `frontend/package.json`, `frontend/src/`), verified active branch (`feature/m2-vector-runner-404`, not `main`), confirmed all 9 existing files in `public/` remain untouched, and outlined the 6-phase implementation plan (IntroSequence + Audio, Theme-Aware Backdrop & Enlarged Buttons, Multi-Level Vector Runner + Moving Obstacles + Final Gate + 10s Countdown, Theme-Aware Square GuestbookPanel, Offline Mode `sw.js` + `useOfflineStatus`, and Full E2E QA).
+- **Changes Made:**
+  - Updated `changelog.md` with Phase 0 audit and Phase 1–6 plan.
+- **Verification / Checks Run:**
+  - `git status` & `git branch` confirmed active branch `feature/m2-vector-runner-404`, existing `public/` files untouched, and `main` untouched.
+- **Open Decisions / Next Steps:**
+  - Wait for user approval of Phase 0 before starting **Phase 1: Pre-Game Black Intro Screen (`IntroSequence.tsx`) + Audio Engine (`useChiptuneAudio.ts`)**.
